@@ -1,0 +1,566 @@
+
+/* =========================================
+   BIZUP - SALES MANAGEMENT
+========================================= */
+
+.sales-page {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* PAGE HEADER */
+
+.sales-page > h1 {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.3;
+  margin: 0 0 8px;
+}
+
+.sales-page > p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 30px;
+}
+
+/* SALES SECTIONS */
+
+.sales-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 26px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+
+.sales-section > h2 {
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  margin: 0 0 24px;
+}
+
+.sales-section > h3 {
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 700;
+  margin: 26px 0 16px;
+}
+
+.sales-section > p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* PRODUCT SELECTION FORM */
+
+.sales-product-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr)
+                         minmax(0, 1fr)
+                         auto;
+  align-items: end;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.sales-product-form > div,
+.sales-customer-grid > div {
+  min-width: 0;
+}
+
+/* CUSTOMER DETAILS */
+
+.sales-customer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+/* FORM LABELS */
+
+.sales-section label {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* INPUTS AND DROPDOWNS */
+
+.sales-section input,
+.sales-section select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.sales-section input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.75;
+}
+
+.sales-section input:focus,
+.sales-section select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.sales-section select {
+  cursor: pointer;
+  color-scheme: dark;
+}
+
+.sales-section select option {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* COMMON BUTTONS */
+
+.sales-section button {
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sales-section button:hover:not(:disabled) {
+  background: var(--accent-light);
+}
+
+.sales-section button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sales-section button:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 3px;
+}
+
+/* ADD PRODUCT BUTTON */
+
+.sales-product-form > button {
+  min-height: 46px;
+  padding: 12px 22px;
+  white-space: nowrap;
+}
+
+/* COMPLETE SALE BUTTON */
+
+.sales-section form > button[type="submit"] {
+  width: 100%;
+  min-height: 48px;
+  font-size: 14px;
+  padding: 14px 20px;
+}
+
+.sales-section form > button[type="submit"]:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* TABLE WRAPPER */
+
+.sales-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* SALES TABLE */
+
+.sales-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-table thead {
+  background: var(--bg-secondary);
+}
+
+.sales-table th {
+  padding: 15px 16px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.sales-table td {
+  padding: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.sales-table td:first-child {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.sales-table td:nth-child(3) {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.sales-table td > div {
+  margin: 3px 0;
+}
+
+.sales-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.sales-table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.sales-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* REMOVE PRODUCT BUTTON - CART TABLE */
+
+.sales-section:has(.sales-product-form)
+.sales-table button {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  padding: 7px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sales-section:has(.sales-product-form)
+.sales-table button:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+/* VIEW BILL BUTTON - SALES HISTORY */
+
+.sales-section:not(:has(.sales-product-form))
+.sales-table button {
+  background: var(--accent-bg);
+  color: var(--accent-light);
+  border: 1px solid var(--accent-border);
+  padding: 8px 14px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sales-section:not(:has(.sales-product-form))
+.sales-table button:hover {
+  background: var(--accent);
+  color: #0f172a;
+}
+
+/* TOTAL BILL AMOUNT */
+
+.sales-section .sales-total {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  color: var(--accent-light);
+  text-align: right;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 20px 24px;
+  margin: 22px 0 28px;
+  overflow-wrap: anywhere;
+}
+
+/* SUCCESS AND ERROR MESSAGES */
+
+.sales-section .sales-message {
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 18px 0 0;
+}
+
+.sales-message.success {
+  background: var(--accent-bg);
+  color: var(--accent-light);
+  border: 1px solid var(--accent-border);
+}
+
+.sales-message.error {
+  background: rgba(239, 68, 68, 0.08);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+/* LATEST SALE INVOICE */
+
+.latest-sale {
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 22px;
+  margin-top: 22px;
+}
+
+.latest-sale h3 {
+  color: var(--accent-light);
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+.latest-sale p {
+  color: var(--text-primary);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin: 0 0 18px;
+}
+
+.latest-sale button {
+  background: var(--accent-bg);
+  color: var(--accent-light);
+  border: 1px solid var(--accent-border);
+}
+
+.latest-sale button:hover {
+  background: var(--accent);
+  color: #0f172a;
+}
+
+/* TABLE SCROLLBAR */
+
+.sales-table-wrapper::-webkit-scrollbar {
+  height: 7px;
+}
+
+.sales-table-wrapper::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+.sales-table-wrapper::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 8px;
+}
+
+/* TABLET RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .sales-product-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sales-product-form > button {
+    grid-column: 1 / -1;
+  }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+  .sales-page > h1 {
+    font-size: 26px;
+  }
+
+  .sales-page > p {
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  .sales-section {
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .sales-section > h2 {
+    font-size: 18px;
+    margin-bottom: 20px;
+  }
+
+  .sales-product-form,
+  .sales-customer-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .sales-section .sales-total {
+    font-size: 23px;
+    padding: 18px;
+  }
+
+  .sales-table th,
+  .sales-table td {
+    padding: 12px;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 480px) {
+  .sales-section {
+    padding: 15px;
+  }
+
+  .sales-section .sales-total {
+    font-size: 20px;
+    padding: 16px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .latest-sale {
+    padding: 16px;
+  }
+
+  .latest-sale p {
+    font-size: 20px;
+  }
+
+  .latest-sale button {
+    width: 100%;
+  }
+}
+
+/* ==================================
+   SUBSCRIPTION READ-ONLY PROTECTION
+================================== */
+
+.sales-form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.sales-form-heading h2 {
+  margin: 0;
+}
+
+/* LOCKED LABEL */
+
+.sales-locked-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+/* READ-ONLY SECTION */
+
+.sales-section-readonly {
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+/* DISABLED INPUTS */
+
+.sales-page input:disabled,
+.sales-page select:disabled,
+.sales-page textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* DISABLED BUTTONS */
+
+.sales-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.sales-page button:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* BUTTON ICON ALIGNMENT */
+
+.sales-add-product-btn,
+.sales-complete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* LOADING SPINNER */
+
+.sales-subscription-spinner {
+  animation: sales-subscription-spin 0.9s linear infinite;
+}
+
+@keyframes sales-subscription-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 768px) {
+  .sales-form-heading {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .sales-locked-label {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sales-subscription-spinner {
+    animation: none;
+  }
+}

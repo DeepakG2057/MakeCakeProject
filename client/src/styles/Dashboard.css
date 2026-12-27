@@ -1,0 +1,362 @@
+
+/* =========================================
+   BIZUP - BUSINESS DASHBOARD
+========================================= */
+
+.dashboard-page {
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* HEADER */
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 32px;
+}
+
+.dashboard-header h1 {
+  color: var(--text-primary);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  line-height: 1.3;
+  margin: 0 0 8px;
+}
+
+.dashboard-header p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* PRIMARY BUTTON */
+
+.dashboard-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #0f172a;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dashboard-button:hover {
+  background: var(--accent-light);
+  transform: translateY(-1px);
+}
+
+.dashboard-button:active {
+  transform: translateY(0);
+}
+
+.dashboard-button:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 4px;
+}
+
+/* SECTION TITLES */
+
+.dashboard-section-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--text-primary);
+  margin: 32px 0 18px;
+}
+
+/* STATISTICS GRID */
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* STATISTICS CARDS */
+
+.dashboard-page .stat-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  transition: border-color 0.2s ease,
+              background 0.2s ease;
+}
+
+.dashboard-page .stat-card:hover {
+  border-color: var(--accent-border);
+  background: var(--bg-card);
+}
+
+.dashboard-page .stat-card h3 {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.dashboard-page .stat-card h2 {
+  color: var(--text-primary);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-page .stat-card p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+
+/* LOW STOCK ALERTS */
+
+.low-stock-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 24px;
+}
+
+.low-stock-item {
+  position: relative;
+  padding: 20px 5px;
+  border-bottom: 1px solid var(--border);
+}
+
+.low-stock-item:last-child {
+  border-bottom: none;
+}
+
+.low-stock-item h3 {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0 0 10px;
+}
+
+.low-stock-item p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+
+.low-stock-item .low-stock-warning {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(245, 158, 11, 0.1);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+/* DASHBOARD MESSAGES */
+
+.dashboard-message {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.8;
+  padding: 16px 0;
+  margin: 0;
+}
+
+/* BUSINESS PERFORMANCE CHARTS */
+
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 28px;
+  margin-bottom: 32px;
+}
+
+.dashboard-chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 0;
+  transition: border-color 0.2s ease;
+}
+
+.dashboard-chart-card:hover {
+  border-color: var(--accent-border);
+}
+
+.dashboard-chart-card h3 {
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.4;
+  margin: 0 0 6px;
+}
+
+.dashboard-chart-card p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 24px;
+}
+
+/* RECHARTS STYLING */
+
+.dashboard-chart-card .recharts-responsive-container {
+  min-width: 0;
+}
+
+.dashboard-chart-card .recharts-cartesian-axis-tick-value {
+  fill: var(--text-secondary);
+  font-size: 12px;
+}
+
+.dashboard-chart-card .recharts-cartesian-grid line {
+  stroke: var(--border);
+}
+
+.dashboard-chart-card .recharts-legend-item-text {
+  color: var(--text-secondary) !important;
+  font-size: 12px;
+}
+
+.dashboard-chart-card .recharts-tooltip-wrapper {
+  outline: none;
+}
+
+.dashboard-chart-card .recharts-tooltip-cursor {
+  fill: rgba(148, 163, 184, 0.06);
+}
+
+/* TABLET RESPONSIVE */
+
+@media (max-width: 1200px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-page .stat-card {
+    padding: 22px;
+  }
+
+  .dashboard-page .stat-card h2 {
+    font-size: 27px;
+  }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+  .dashboard-header {
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 26px;
+  }
+
+  .dashboard-header p {
+    font-size: 13px;
+  }
+
+  .dashboard-section-title {
+    font-size: 18px;
+    margin: 26px 0 16px;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .dashboard-page .stat-card {
+    padding: 18px;
+  }
+
+  .dashboard-page .stat-card h3 {
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .dashboard-page .stat-card h2 {
+    font-size: 23px;
+  }
+
+  .dashboard-chart-card {
+    padding: 16px;
+  }
+
+  .dashboard-chart-card h3 {
+    font-size: 16px;
+  }
+
+  .dashboard-chart-card p {
+    font-size: 12px;
+  }
+
+  .dashboard-charts {
+    gap: 18px;
+    margin-top: 24px;
+    margin-bottom: 24px;
+  }
+
+  .low-stock-list {
+    padding: 6px 16px;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 480px) {
+  .dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-page .stat-card {
+    padding: 20px;
+  }
+
+  .dashboard-page .stat-card h2 {
+    font-size: 27px;
+  }
+
+  .dashboard-header .dashboard-button {
+    width: 100%;
+  }
+
+  .dashboard-chart-card {
+    padding: 12px;
+  }
+
+  .dashboard-message {
+    font-size: 12px;
+  }
+}

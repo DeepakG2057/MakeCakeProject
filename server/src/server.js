@@ -1,0 +1,118 @@
+
+import "dotenv/config";
+import http from "node:http";
+import mongoose from "mongoose";
+import connectDB from "./config/db.js";
+
+const PORT = Number(process.env.PORT || 5000);
+
+let server;
+let isShuttingDown = false;
+
+// GRACEFUL SHUTDOWN
+const shutdown = async (signal, exitCode = 0) => {
+  if (isShuttingDown) return;
+
+  isShuttingDown = true;
+
+  console.log(`${signal} received. Shutting down...`);
+
+  const forceShutdown = setTimeout(() => {
+    console.error("Shutdown timed out.");
+    process.exit(1);
+  }, 10000);
+
+  try {
+    if (server?.listening) {
+      await new Promise((resolve, reject) => {
+        server.close((error) => {
+          if (error) return reject(error);
+          resolve();
+        });
+      });
+
+      console.log("HTTP server closed.");
+    }
+  } catch (error) {
+    console.error("HTTP shutdown failed:", error.name);
+    exitCode = 1;
+  }
+
+  try {
+    await mongoose.disconnect();
+    console.log("MongoDB disconnected.");
+  } catch (error) {
+    console.error("MongoDB shutdown failed:", error.name);
+    exitCode = 1;
+  }
+
+  clearTimeout(forceShutdown);
+
+  if (exitCode === 0) {
+    console.log("BizUp server stopped safely.");
+  }
+
+  process.exit(exitCode);
+};
+
+// START SERVER
+const startServer = async () => {
+  try {
+    if (
+      !Number.isInteger(PORT) ||
+      PORT < 1 ||
+      PORT > 65535
+    ) {
+      throw new Error("Invalid server port.");
+    }
+
+    console.log("Connecting to MongoDB...");
+
+    await connectDB();
+
+    const { default: app } = await import("./app.js");
+
+    if (isShuttingDown) return;
+
+    server = http.createServer(app);
+
+    server.on("error", (error) => {
+      if (error.code === "EADDRINUSE") {
+        console.error(
+          `Port ${PORT} is already in use.`
+        );
+      } else {
+        console.error(
+          "Server error:",
+          error.code || error.name
+        );
+      }
+
+      void shutdown("SERVER_ERROR", 1);
+    });
+
+    server.listen(PORT, "0.0.0.0", () => {
+      console.log(
+        `BizUp server running on port ${PORT}`
+      );
+    });
+  } catch (error) {
+    console.error(
+      "Server startup failed:",
+      error.name
+    );
+
+    await shutdown("STARTUP_FAILURE", 1);
+  }
+};
+
+// PROCESS SIGNALS
+process.on("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});
+
+startServer();

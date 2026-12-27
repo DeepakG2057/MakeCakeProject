@@ -1,0 +1,677 @@
+
+/* =========================================
+   BIZUP - EXPENSES PAGE
+========================================= */
+
+.expenses-page {
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+/* PAGE HEADER */
+
+.expenses-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.expenses-header h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  margin: 0 0 8px;
+  color: var(--text-primary);
+}
+
+.expenses-header p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* STATISTICS CARDS */
+
+.expense-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.expense-stat-card {
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  transition: border-color 0.2s ease;
+}
+
+.expense-stat-card:hover {
+  border-color: var(--accent-border);
+}
+
+.expense-stat-card span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.expense-stat-card h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: var(--text-primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* MAIN CONTENT GRID */
+
+.expense-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+/* SHARED CARD STYLING */
+
+.expense-form-card,
+.expense-analytics-card,
+.expense-history-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 0;
+}
+
+.expense-form-card h2,
+.expense-analytics-card h2,
+.expense-history-card h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.4;
+  margin: 0 0 8px;
+}
+
+/* EXPENSE FORM */
+
+.expense-form-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.expenses-page .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+
+.expenses-page .form-group label {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.expenses-page .form-group input,
+.expenses-page .form-group select,
+.expenses-page .form-group textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.expenses-page .form-group input:focus,
+.expenses-page .form-group select:focus,
+.expenses-page .form-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.expenses-page .form-group input::placeholder,
+.expenses-page .form-group textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.expenses-page .form-group select {
+  cursor: pointer;
+  color-scheme: dark;
+}
+
+.expenses-page .form-group select option {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.expenses-page .form-group input[type="date"] {
+  color-scheme: dark;
+}
+
+.expenses-page .form-group textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+/* FORM BUTTONS */
+
+.expense-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.expense-form-actions button {
+  padding: 12px 22px;
+  background: var(--accent);
+  color: #0f172a;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.expense-form-actions button:hover {
+  background: var(--accent-light);
+}
+
+.expense-form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.expense-form-actions .cancel-btn {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.expense-form-actions .cancel-btn:hover {
+  background: var(--bg-secondary);
+  border-color: var(--text-secondary);
+}
+
+/* CATEGORY ANALYTICS */
+
+.expense-analytics-card > h2 {
+  margin: 0 0 8px;
+}
+
+.expense-analytics-card > p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 28px;
+}
+
+.category-expense-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.category-expense-item {
+  width: 100%;
+  min-width: 0;
+}
+
+.category-expense-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.category-expense-info span {
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.category-expense-info strong {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.category-expense-bar {
+  width: 100%;
+  height: 9px;
+  background: var(--bg-hover);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.category-expense-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px;
+  transition: width 0.4s ease;
+}
+
+/* EXPENSE HISTORY */
+
+.expense-history-card {
+  margin-bottom: 24px;
+}
+
+.expense-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.expense-history-header h2 {
+  margin: 0 0 6px;
+}
+
+.expense-history-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.expense-history-header > span {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* EXPENSE TABLE */
+
+.expense-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.expense-table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.expense-table th {
+  padding: 14px 12px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.expense-table td {
+  padding: 17px 12px;
+  font-size: 13px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.expense-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.expense-table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.expense-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* AMOUNT COLUMN */
+
+.expense-table td:nth-child(3) {
+  color: var(--danger);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* DATE COLUMN */
+
+.expense-table td:nth-child(4) {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* NOTES COLUMN */
+
+.expense-table td:nth-child(5) {
+  color: var(--text-secondary);
+  max-width: 240px;
+  line-height: 1.5;
+}
+
+/* EDIT AND DELETE BUTTONS */
+
+.expense-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.expense-actions button {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.expense-actions .edit-btn {
+  background: var(--accent-bg);
+  color: var(--accent-light);
+  border: 1px solid var(--accent-border);
+}
+
+.expense-actions .edit-btn:hover {
+  background: var(--accent);
+  color: #0f172a;
+}
+
+.expense-actions .delete-btn {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.expense-actions .delete-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+/* MESSAGES */
+
+.expense-message {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  padding: 14px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 22px;
+}
+
+.expenses-page .empty-text {
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 32px 16px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.expenses-page .loading-text {
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 40px 16px;
+  font-size: 14px;
+}
+
+/* KEYBOARD ACCESSIBILITY */
+
+.expenses-page button:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 3px;
+}
+
+/* TABLET RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .expense-content {
+    grid-template-columns: 1fr;
+  }
+
+  .expense-stat-card {
+    padding: 20px;
+  }
+
+  .expense-stat-card h2 {
+    font-size: 24px;
+  }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+  .expenses-header {
+    margin-bottom: 22px;
+  }
+
+  .expenses-header h1 {
+    font-size: 25px;
+  }
+
+  .expenses-header p {
+    font-size: 13px;
+  }
+
+  .expense-stats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .expense-content {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  .expense-stat-card {
+    padding: 20px;
+  }
+
+  .expense-form-card,
+  .expense-analytics-card,
+  .expense-history-card {
+    padding: 18px;
+  }
+
+  .expense-form-card h2,
+  .expense-analytics-card h2,
+  .expense-history-card h2 {
+    font-size: 17px;
+  }
+
+  .expense-history-header {
+    align-items: flex-start;
+  }
+
+  .expense-form-actions button {
+    flex: 1;
+  }
+
+  .category-expense-info {
+    gap: 8px;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 400px) {
+  .expense-form-card,
+  .expense-analytics-card,
+  .expense-history-card {
+    padding: 14px;
+  }
+
+  .expense-stat-card h2 {
+    font-size: 22px;
+  }
+
+  .expense-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .expense-form-actions button {
+    width: 100%;
+  }
+}
+
+/* ==================================
+   SUBSCRIPTION READ-ONLY PROTECTION
+================================== */
+
+.expense-form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.expense-form-heading h2 {
+  margin: 0;
+}
+
+/* LOCKED LABEL */
+
+.expense-locked-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+/* READ-ONLY FORM */
+
+.expense-form-readonly {
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+/* DISABLED INPUTS */
+
+.expenses-page input:disabled,
+.expenses-page select:disabled,
+.expenses-page textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* DISABLED BUTTONS */
+
+.expenses-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.expenses-page button:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* BUTTON ICON ALIGNMENT */
+
+.expense-submit-btn,
+.expense-actions .edit-btn,
+.expense-actions .delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* SUCCESS MESSAGE */
+
+.expense-message.success {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+/* ERROR MESSAGE */
+
+.expense-message.error {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+/* LOADING SPINNER */
+
+.expense-spinner {
+  animation: expense-spin 0.9s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes expense-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 768px) {
+  .expense-form-heading {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .expense-locked-label {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expense-spinner {
+    animation: none;
+  }
+}
