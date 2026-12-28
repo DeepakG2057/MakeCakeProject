@@ -1,7 +1,15 @@
 import mongoose from "mongoose";
 
+import {
+  PAYMENT_MODE,
+  getPaymentModeFilter,
+  isPaymentInCurrentMode,
+} from "../config/paymentEnvironment.js";
+
 const paymentSchema = new mongoose.Schema(
   {
+    // PAYMENT OWNER
+
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -9,6 +17,27 @@ const paymentSchema = new mongoose.Schema(
       index: true,
       immutable: true,
     },
+
+    // PAYMENT ENVIRONMENT
+
+    paymentMode: {
+      type: String,
+
+      enum: [
+        "test",
+        "live",
+      ],
+
+      immutable: true,
+
+      // Existing test records may not have this field.
+
+      required: function () {
+        return this.isNew;
+      },
+    },
+
+    // RAZORPAY ORDER
 
     razorpayOrderId: {
       type: String,
@@ -19,6 +48,8 @@ const paymentSchema = new mongoose.Schema(
       match: /^order_[A-Za-z0-9]+$/,
     },
 
+    // RAZORPAY PAYMENT
+
     razorpayPaymentId: {
       type: String,
       unique: true,
@@ -26,6 +57,8 @@ const paymentSchema = new mongoose.Schema(
       maxlength: 100,
       match: /^pay_[A-Za-z0-9]+$/,
     },
+
+    // PAYMENT AMOUNT IN PAISE
 
     amount: {
       type: Number,
@@ -42,6 +75,8 @@ const paymentSchema = new mongoose.Schema(
       required: true,
       immutable: true,
     },
+
+    // SUBSCRIPTION PLAN
 
     plan: {
       type: String,
@@ -61,19 +96,24 @@ const paymentSchema = new mongoose.Schema(
       validate: Number.isSafeInteger,
     },
 
+    // PAYMENT STATUS
+
     status: {
       type: String,
+
       enum: [
         "created",
         "paid",
         "failed",
         "refunded",
       ],
+
       default: "created",
       required: true,
     },
 
     // REFUND TRACKING
+
     refundedAmount: {
       type: Number,
       default: 0,
@@ -85,6 +125,8 @@ const paymentSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    // PROCESSED REFUNDS
 
     processedRefunds: [
       {
@@ -106,6 +148,8 @@ const paymentSchema = new mongoose.Schema(
       },
     ],
 
+    // MANUAL REFUND REVIEW
+
     refundReviewRequired: {
       type: Boolean,
       default: false,
@@ -116,6 +160,8 @@ const paymentSchema = new mongoose.Schema(
       default: null,
     },
 
+    // REVOKED SUBSCRIPTION TIME
+
     revokedMilliseconds: {
       type: Number,
       default: 0,
@@ -124,6 +170,7 @@ const paymentSchema = new mongoose.Schema(
     },
 
     // EFFECTIVE ACCESS PERIOD
+
     accessStart: {
       type: Date,
       default: null,
@@ -134,10 +181,14 @@ const paymentSchema = new mongoose.Schema(
       default: null,
     },
 
+    // PAYMENT TIMESTAMP
+
     paidAt: {
       type: Date,
       default: null,
     },
+
+    // ORIGINAL SUBSCRIPTION PERIOD
 
     subscriptionStart: {
       type: Date,
@@ -149,16 +200,95 @@ const paymentSchema = new mongoose.Schema(
       default: null,
     },
   },
+
   {
     timestamps: true,
   }
 );
 
+// ========================================
+// PAYMENT MODE VALIDATION
+// ========================================
+
+paymentSchema.pre("validate", function () {
+  // ASSIGN SERVER-CONTROLLED MODE TO NEW RECORDS
+
+  if (
+    this.isNew &&
+    this.paymentMode === undefined
+  ) {
+    this.paymentMode = PAYMENT_MODE;
+  }
+
+  // PREVENT CROSS-ENVIRONMENT RECORD SAVES
+
+  if (
+    !isPaymentInCurrentMode(this.paymentMode)
+  ) {
+    throw new Error(
+      "Payment environment mismatch."
+    );
+  }
+});
+
+// ========================================
+// AUTOMATIC PAYMENT QUERY ISOLATION
+// ========================================
+
+paymentSchema.pre(
+  [
+    "find",
+    "findOne",
+    "countDocuments",
+  ],
+
+  function () {
+    this.and([
+      getPaymentModeFilter(),
+    ]);
+  }
+);
+
+// ========================================
+// AGGREGATION AND PAYMENT TOTALS
+// ========================================
+
+paymentSchema.pre(
+  "aggregate",
+
+  function () {
+    this.pipeline().unshift({
+      $match: getPaymentModeFilter(),
+    });
+  }
+);
+
+// ========================================
 // PAYMENT HISTORY INDEX
+// ========================================
+
 paymentSchema.index({
   user: 1,
   status: 1,
   paidAt: -1,
+  _id: -1,
+});
+
+// ENVIRONMENT PAYMENT HISTORY INDEX
+
+paymentSchema.index({
+  paymentMode: 1,
+  user: 1,
+  status: 1,
+  paidAt: -1,
+  _id: -1,
+});
+
+// REFUND RECONCILIATION INDEX
+
+paymentSchema.index({
+  paymentMode: 1,
+  status: 1,
   _id: -1,
 });
 
