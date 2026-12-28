@@ -20,6 +20,10 @@ const app = express();
 const isProduction =
   process.env.NODE_ENV === "production";
 
+// TRUST RENDER REVERSE PROXY
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
 // DISABLE EXPRESS IDENTIFICATION
 app.disable("x-powered-by");
 
