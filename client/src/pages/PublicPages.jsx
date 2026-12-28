@@ -1,3 +1,7 @@
+import {
+  LIVE_PAYMENTS_ENABLED,
+} from "../services/paymentMode";
+
 import { useEffect } from "react";
 
 import {
@@ -42,8 +46,7 @@ const PRO_DURATION = 30;
 
 const TRIAL_DURATION = 14;
 
-// Keep false until live payment setup is complete.
-const LIVE_PAYMENTS_ENABLED = false;
+
 
 // ========================================
 // PUBLIC PAGE CONTENT

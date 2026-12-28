@@ -1,3 +1,8 @@
+import {
+  TEST_PAYMENTS_ENABLED,
+  isValidCheckoutMode,
+} from "../services/paymentMode";
+
 
 import { useState, useRef } from "react";
 
@@ -274,11 +279,11 @@ function BillingContent() {
         );
       }
 
-      // TEST MODE ONLY DURING DEVELOPMENT
+      // VERIFY PAYMENT ENVIRONMENT
 
-      if (!order.keyId.startsWith("rzp_test_")) {
+      if (!isValidCheckoutMode(order)) {
         throw new Error(
-          "Live payments are not enabled yet."
+          "Payment configuration mismatch. Please contact support."
         );
       }
 
@@ -897,10 +902,12 @@ function BillingContent() {
             Secure checkout powered by Razorpay
           </p>
 
-          <div className="billing-test-mode">
-            <span className="billing-test-dot" />
-            Test Mode · No real money charged
-          </div>
+          {TEST_PAYMENTS_ENABLED && (
+            <div className="billing-test-mode">
+              <span className="billing-test-dot" />
+              Test Mode &middot; No real money charged
+            </div>
+          )}
 
         </section>
 
