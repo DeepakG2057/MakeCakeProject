@@ -1,4 +1,3 @@
-
 import crypto from "node:crypto";
 import Payment from "../models/Payment.js";
 import razorpay from "../config/razorpay.js";
@@ -8,10 +7,20 @@ import {
   activatePaidSubscription,
 } from "../services/paymentService.js";
 
+import {
+  syncProcessedRefunds,
+} from "../services/refundService.js";
+
+const validId = (value, pattern) =>
+  typeof value === "string" &&
+  value.length <= 100 &&
+  pattern.test(value);
+
 export const handleRazorpayWebhook = async (req, res) => {
   try {
     const signature = req.headers["x-razorpay-signature"];
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+
     // CHECK WEBHOOK CONFIGURATION
     if (!secret || !Buffer.isBuffer(req.body)) {
       return res.status(500).json({
@@ -31,7 +40,6 @@ export const handleRazorpayWebhook = async (req, res) => {
       });
     }
 
-    // GENERATE EXPECTED SIGNATURE
     const expectedSignature = crypto
       .createHmac("sha256", secret)
       .update(req.body)
@@ -49,7 +57,7 @@ export const handleRazorpayWebhook = async (req, res) => {
       });
     }
 
-    // PARSE VERIFIED WEBHOOK BODY
+    // PARSE ONLY AFTER VERIFYING THE RAW BODY SIGNATURE
     let event;
 
     try {
@@ -61,7 +69,40 @@ export const handleRazorpayWebhook = async (req, res) => {
       });
     }
 
-    // HANDLE ONLY CAPTURED PAYMENTS
+    // HANDLE PROCESSED REFUNDS
+    if (event?.event === "refund.processed") {
+      const refund = event.payload?.refund?.entity;
+
+      if (
+        !validId(refund?.id, /^rfnd_[a-zA-Z0-9]+$/) ||
+        !validId(refund?.payment_id, /^pay_[a-zA-Z0-9]+$/)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid refund payload.",
+        });
+      }
+
+      const razorpayPayment = await razorpay.payments.fetch(
+        refund.payment_id
+      );
+
+      if (razorpayPayment?.id !== refund.payment_id) {
+        throw new Error("Refund payment ID mismatch.");
+      }
+
+      const result = await syncProcessedRefunds(
+        razorpayPayment,
+        refund.id
+      );
+
+      return res.status(200).json({
+        success: true,
+        ...result,
+      });
+    }
+
+    // IGNORE OTHER EVENTS (INCLUDING CREATED/FAILED REFUNDS)
     if (event?.event !== "payment.captured") {
       return res.status(200).json({
         success: true,
@@ -71,14 +112,16 @@ export const handleRazorpayWebhook = async (req, res) => {
 
     const entity = event.payload?.payment?.entity;
 
-    if (!entity?.id || !entity?.order_id) {
+    if (
+      !validId(entity?.id, /^pay_[a-zA-Z0-9]+$/) ||
+      !validId(entity?.order_id, /^order_[a-zA-Z0-9]+$/)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Invalid payment payload.",
       });
     }
 
-    // FIND INTERNAL PAYMENT RECORD
     const payment = await Payment.findOne({
       razorpayOrderId: entity.order_id,
     });
@@ -97,11 +140,31 @@ export const handleRazorpayWebhook = async (req, res) => {
       entity.id
     );
 
-    // VALIDATE CAPTURED PAYMENT
     if (
-      razorpayPayment.id !== entity.id ||
-      !validateCapturedPayment(payment, razorpayPayment)
+      razorpayPayment?.id !== entity.id ||
+      razorpayPayment.order_id !== entity.order_id
     ) {
+      return res.status(422).json({
+        success: false,
+        message: "Payment validation failed.",
+      });
+    }
+
+    // HANDLE CAPTURE EVENTS RECEIVED AFTER A REFUND
+    if (
+      razorpayPayment.status === "refunded" ||
+      razorpayPayment.amount_refunded > 0
+    ) {
+      const result = await syncProcessedRefunds(razorpayPayment);
+
+      return res.status(200).json({
+        success: true,
+        ...result,
+      });
+    }
+
+    // VALIDATE CAPTURED PAYMENT
+    if (!validateCapturedPayment(payment, razorpayPayment)) {
       console.error("Webhook payment validation failed.");
 
       return res.status(422).json({
@@ -122,12 +185,8 @@ export const handleRazorpayWebhook = async (req, res) => {
         ? "Payment already processed."
         : "Subscription activated successfully.",
     });
-
   } catch (error) {
-    console.error(
-      "Razorpay webhook error:",
-      error.message
-    );
+    console.error("Razorpay webhook error:", error.message);
 
     return res.status(500).json({
       success: false,

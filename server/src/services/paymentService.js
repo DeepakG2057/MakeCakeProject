@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 import Payment from "../models/Payment.js";
 import Subscription from "../models/Subscription.js";
@@ -8,41 +7,30 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const TRIAL_DAYS = 14;
 
 // VALIDATE CAPTURED PAYMENT
-export const validateCapturedPayment = (
-  payment,
-  razorpayPayment
-) => {
+export const validateCapturedPayment = (payment, razorpayPayment) => {
   if (!payment || !razorpayPayment) {
     return false;
   }
 
   return (
     typeof razorpayPayment.id === "string" &&
-    /^pay_[a-zA-Z0-9]+$/.test(
-      razorpayPayment.id
-    ) &&
+    /^pay_[a-zA-Z0-9]+$/.test(razorpayPayment.id) &&
     razorpayPayment.id.length <= 100 &&
-
-    razorpayPayment.order_id ===
-      payment.razorpayOrderId &&
-
+    razorpayPayment.order_id === payment.razorpayOrderId &&
     Number.isSafeInteger(payment.amount) &&
     payment.amount > 0 &&
-
     razorpayPayment.amount === payment.amount &&
-
     payment.currency === "INR" &&
     razorpayPayment.currency === payment.currency &&
-
     payment.plan === "pro" &&
-
     Number.isSafeInteger(payment.durationDays) &&
     payment.durationDays >= 1 &&
     payment.durationDays <= 365 &&
-
     razorpayPayment.status === "captured" &&
-
-    razorpayPayment.amount_refunded === 0
+    razorpayPayment.amount_refunded === 0 &&
+    (payment.refundedAmount ?? 0) === 0 &&
+    (!payment.razorpayPaymentId ||
+      payment.razorpayPaymentId === razorpayPayment.id)
   );
 };
 
@@ -62,31 +50,19 @@ export const activatePaidSubscription = async ({
       // RESET RESULT ON TRANSACTION RETRY
       result = undefined;
 
-      // FETCH PAYMENT INSIDE TRANSACTION
-      const payment = await Payment.findById(
-        paymentId
-      ).session(session);
+      const payment = await Payment.findById(paymentId).session(session);
 
       if (!payment) {
         throw new Error("Payment record not found.");
       }
 
-      // VALIDATE PAYMENT DETAILS
-      if (
-        !validateCapturedPayment(
-          payment,
-          razorpayPayment
-        )
-      ) {
+      if (!validateCapturedPayment(payment, razorpayPayment)) {
         throw new Error("Invalid captured payment.");
       }
 
       // PREVENT DUPLICATE ACTIVATION
       if (payment.status === "paid") {
-        if (
-          payment.razorpayPaymentId !==
-          razorpayPayment.id
-        ) {
+        if (payment.razorpayPaymentId !== razorpayPayment.id) {
           throw new Error("Payment ID mismatch.");
         }
 
@@ -103,9 +79,7 @@ export const activatePaidSubscription = async ({
       }
 
       // VERIFY PAYMENT OWNER STILL EXISTS
-      const user = await User.findById(
-        payment.user
-      )
+      const user = await User.findById(payment.user)
         .select("_id createdAt")
         .session(session);
 
@@ -113,29 +87,23 @@ export const activatePaidSubscription = async ({
         throw new Error("Payment owner not found.");
       }
 
-      // FETCH SUBSCRIPTION
       let subscription = await Subscription.findOne({
         user: payment.user,
       }).session(session);
 
       // RECOVER MISSING SUBSCRIPTION
       if (!subscription) {
-        const trialStart = new Date(
-          user.createdAt
-        );
+        const trialStart = new Date(user.createdAt);
 
         if (
           !user.createdAt ||
           !Number.isFinite(trialStart.getTime())
         ) {
-          throw new Error(
-            "Invalid registration date."
-          );
+          throw new Error("Invalid registration date.");
         }
 
         const trialEnd = new Date(
-          trialStart.getTime() +
-            TRIAL_DAYS * DAY_MS
+          trialStart.getTime() + TRIAL_DAYS * DAY_MS
         );
 
         subscription = new Subscription({
@@ -152,50 +120,35 @@ export const activatePaidSubscription = async ({
 
       const now = new Date();
 
-      const existingExpiry =
-        subscription.currentPeriodEnd
-          ? new Date(
-              subscription.currentPeriodEnd
-            )
-          : null;
+      const existingExpiry = subscription.currentPeriodEnd
+        ? new Date(subscription.currentPeriodEnd)
+        : null;
 
-      // CHECK EXISTING ACTIVE PRO
       const hasActivePro =
         subscription.plan === "pro" &&
         subscription.status === "active" &&
         existingExpiry !== null &&
-        Number.isFinite(
-          existingExpiry.getTime()
-        ) &&
+        Number.isFinite(existingExpiry.getTime()) &&
         existingExpiry.getTime() > now.getTime();
 
       // PRESERVE EXISTING PRO DAYS
-      const periodStart = hasActivePro
-        ? existingExpiry
-        : now;
+      const periodStart = hasActivePro ? existingExpiry : now;
 
       const periodEnd = new Date(
-        periodStart.getTime() +
-          payment.durationDays * DAY_MS
+        periodStart.getTime() + payment.durationDays * DAY_MS
       );
 
       if (
         !Number.isFinite(periodEnd.getTime()) ||
         periodEnd.getTime() <= periodStart.getTime()
       ) {
-        throw new Error(
-          "Invalid subscription period."
-        );
+        throw new Error("Invalid subscription period.");
       }
 
-      // UPDATE SUBSCRIPTION
       subscription.plan = "pro";
       subscription.status = "active";
 
-      if (
-        !hasActivePro ||
-        !subscription.currentPeriodStart
-      ) {
+      if (!hasActivePro || !subscription.currentPeriodStart) {
         subscription.currentPeriodStart = now;
       }
 
@@ -205,13 +158,17 @@ export const activatePaidSubscription = async ({
       await subscription.save({ session });
 
       // UPDATE PAYMENT RECORD
-      payment.razorpayPaymentId =
-        razorpayPayment.id;
-
+      payment.razorpayPaymentId = razorpayPayment.id;
       payment.status = "paid";
       payment.paidAt = now;
+
+      // ORIGINAL PAYMENT PERIOD
       payment.subscriptionStart = periodStart;
       payment.subscriptionEnd = periodEnd;
+
+      // EFFECTIVE ACCESS PERIOD (MAY CHANGE AFTER REFUNDS)
+      payment.accessStart = periodStart;
+      payment.accessEnd = periodEnd;
 
       await payment.save({ session });
 
@@ -222,7 +179,6 @@ export const activatePaidSubscription = async ({
     });
 
     return result;
-
   } finally {
     if (session) {
       await session.endSession();
