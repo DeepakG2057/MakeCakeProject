@@ -1,18 +1,22 @@
-
 * {
   box-sizing: border-box;
 }
 
-/* MAIN LAYOUT */
+/* =========================================
+   MAIN LAYOUT
+========================================= */
 
 .layout-container {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg-primary);
   font-family: 'DM Sans', sans-serif;
 }
 
-/* SIDEBAR */
+/* =========================================
+   DESKTOP SIDEBAR
+========================================= */
 
 .sidebar {
   position: sticky;
@@ -31,16 +35,30 @@
   scrollbar-color: var(--border) transparent;
 }
 
-.sidebar::-webkit-scrollbar {
+/* SCROLLBAR */
+
+.sidebar::-webkit-scrollbar,
+.mobile-drawer::-webkit-scrollbar {
   width: 5px;
 }
 
-.sidebar::-webkit-scrollbar-thumb {
+.sidebar::-webkit-scrollbar-thumb,
+.mobile-drawer::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 10px;
 }
 
-/* BIZUP BRANDING */
+/* =========================================
+   BIZUP BRANDING
+========================================= */
+
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
 
 .sidebar-brand {
   display: flex;
@@ -84,7 +102,9 @@
   flex-shrink: 0;
 }
 
-/* NAVIGATION */
+/* =========================================
+   NAVIGATION
+========================================= */
 
 .sidebar-nav-label {
   display: block;
@@ -117,8 +137,12 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-  transition: all 0.2s ease;
   border: 1px solid transparent;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .sidebar-link:hover {
@@ -130,7 +154,7 @@
 .sidebar-link.active {
   background: var(--accent-bg);
   color: var(--accent-light);
-  border: 1px solid var(--accent-border);
+  border-color: var(--accent-border);
   font-weight: 700;
 }
 
@@ -146,7 +170,9 @@
   line-height: 20px;
 }
 
-/* SIDEBAR BOTTOM */
+/* =========================================
+   SIDEBAR BOTTOM
+========================================= */
 
 .sidebar-bottom {
   margin-top: auto;
@@ -155,7 +181,9 @@
   flex-shrink: 0;
 }
 
-/* SUBSCRIPTION CARD */
+/* =========================================
+   SUBSCRIPTION CARD
+========================================= */
 
 .subscription-card {
   position: relative;
@@ -202,7 +230,9 @@
   line-height: 1.65;
 }
 
-/* TRIAL PROGRESS BAR */
+/* =========================================
+   TRIAL PROGRESS
+========================================= */
 
 .subscription-progress {
   width: 100%;
@@ -223,7 +253,9 @@
   transition: width 0.4s ease;
 }
 
-/* UPGRADE BUTTON */
+/* =========================================
+   UPGRADE BUTTON
+========================================= */
 
 .subscription-upgrade-button {
   width: 100%;
@@ -245,7 +277,8 @@
 
 .subscription-upgrade-button:hover {
   background: #047857;
-  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 4px 18px
+    rgba(16, 185, 129, 0.2);
   transform: translateY(-1px);
 }
 
@@ -253,7 +286,9 @@
   flex-shrink: 0;
 }
 
-/* MANAGE SUBSCRIPTION BUTTON */
+/* =========================================
+   MANAGE SUBSCRIPTION
+========================================= */
 
 .subscription-secondary-button {
   display: flex;
@@ -279,7 +314,9 @@
   background: var(--accent-bg);
 }
 
-/* PRO SUBSCRIPTION */
+/* =========================================
+   PRO SUBSCRIPTION
+========================================= */
 
 .subscription-pro {
   background: linear-gradient(
@@ -290,10 +327,13 @@
   border-color: rgba(16, 185, 129, 0.35);
 }
 
-/* EXPIRED SUBSCRIPTION */
+/* =========================================
+   EXPIRED SUBSCRIPTION
+========================================= */
 
 .subscription-warning {
   border-color: rgba(245, 158, 11, 0.25);
+
   background: linear-gradient(
     145deg,
     rgba(245, 158, 11, 0.07),
@@ -305,7 +345,9 @@
   color: #f59e0b;
 }
 
-/* SUBSCRIPTION LOADING */
+/* =========================================
+   SUBSCRIPTION LOADING
+========================================= */
 
 .subscription-loading {
   display: flex;
@@ -327,7 +369,9 @@
   }
 }
 
-/* LOGOUT BUTTON */
+/* =========================================
+   LOGOUT BUTTON
+========================================= */
 
 .sidebar-logout {
   display: flex;
@@ -357,17 +401,9 @@
   flex-shrink: 0;
 }
 
-/* KEYBOARD ACCESSIBILITY */
-
-.sidebar-link:focus-visible,
-.sidebar-logout:focus-visible,
-.subscription-upgrade-button:focus-visible,
-.subscription-secondary-button:focus-visible {
-  outline: 2px solid var(--accent-light);
-  outline-offset: 3px;
-}
-
-/* MAIN CONTENT */
+/* =========================================
+   MAIN CONTENT
+========================================= */
 
 .main-content {
   flex: 1;
@@ -376,7 +412,266 @@
   background: var(--bg-primary);
 }
 
-/* TABLET RESPONSIVE */
+/* =========================================
+   MOBILE HEADER
+========================================= */
+
+.mobile-header {
+  display: none;
+}
+
+.mobile-header-left,
+.mobile-header-right {
+  display: flex;
+  align-items: center;
+}
+
+.mobile-header-left {
+  gap: 12px;
+  min-width: 0;
+}
+
+.mobile-header-right {
+  flex-shrink: 0;
+}
+
+/* MENU AND CLOSE BUTTONS */
+
+.mobile-menu-button,
+.mobile-close-button {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.mobile-menu-button:hover,
+.mobile-close-button:hover {
+  background: var(--accent-bg);
+  color: var(--accent-light);
+  border-color: var(--accent-border);
+}
+
+.mobile-menu-button:active,
+.mobile-close-button:active {
+  transform: scale(0.96);
+}
+
+/* =========================================
+   MOBILE PLAN BADGE
+========================================= */
+
+.mobile-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-plan-pro,
+.mobile-plan-trial {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.mobile-plan-pro:hover,
+.mobile-plan-trial:hover {
+  background: rgba(16, 185, 129, 0.18);
+}
+
+.mobile-plan-warning {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.mobile-plan-warning:hover {
+  background: rgba(245, 158, 11, 0.18);
+}
+
+/* =========================================
+   MOBILE SLIDING DRAWER
+========================================= */
+
+.mobile-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  width: min(310px, 85vw);
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  border: none;
+  border-right: 1px solid var(--border);
+  border-radius: 0 18px 18px 0;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  box-shadow: 16px 0 50px rgba(0, 0, 0, 0.28);
+
+  transform: translateX(-100%);
+
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+
+.mobile-drawer[open] {
+  transform: translateX(0);
+}
+
+/* DARK BACKGROUND OVERLAY */
+
+.mobile-drawer::backdrop {
+  background: rgba(2, 6, 23, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+
+  opacity: 0;
+
+  transition:
+    opacity 0.25s ease,
+    display 0.25s allow-discrete,
+    overlay 0.25s allow-discrete;
+}
+
+.mobile-drawer[open]::backdrop {
+  opacity: 1;
+}
+
+/* ENTRY ANIMATION */
+
+@starting-style {
+  .mobile-drawer[open] {
+    transform: translateX(-100%);
+  }
+
+  .mobile-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* DRAWER CONTENT */
+
+.mobile-drawer-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 22px 18px;
+  padding-top: max(
+    22px,
+    env(safe-area-inset-top)
+  );
+  padding-bottom: max(
+    22px,
+    env(safe-area-inset-bottom)
+  );
+}
+
+.mobile-drawer .sidebar-brand {
+  font-size: 34px;
+}
+
+.mobile-drawer .sidebar-subtitle {
+  margin-bottom: 22px;
+}
+
+.mobile-drawer .sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mobile-drawer .sidebar-link {
+  min-height: 48px;
+  font-size: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+.mobile-drawer .sidebar-link:hover {
+  transform: none;
+}
+
+.mobile-drawer .sidebar-link:active {
+  background: var(--accent-bg);
+}
+
+.mobile-drawer .sidebar-bottom {
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.mobile-drawer .subscription-card {
+  padding: 16px;
+}
+
+.mobile-drawer .subscription-description {
+  font-size: 12px;
+}
+
+.mobile-drawer .subscription-upgrade-button,
+.mobile-drawer .subscription-secondary-button {
+  min-height: 44px;
+  font-size: 12px;
+}
+
+.mobile-drawer .sidebar-logout {
+  min-height: 46px;
+}
+
+/* =========================================
+   KEYBOARD ACCESSIBILITY
+========================================= */
+
+.sidebar-link:focus-visible,
+.sidebar-logout:focus-visible,
+.subscription-upgrade-button:focus-visible,
+.subscription-secondary-button:focus-visible,
+.mobile-menu-button:focus-visible,
+.mobile-close-button:focus-visible,
+.mobile-plan-badge:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
 
 @media (max-width: 1100px) {
   .sidebar {
@@ -389,86 +684,142 @@
   }
 }
 
-/* MOBILE RESPONSIVE */
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
 
 @media (max-width: 768px) {
   .layout-container {
     flex-direction: column;
-  }
-
-  .sidebar {
-    position: relative;
     width: 100%;
-    height: auto;
-    min-height: auto;
-    padding: 20px;
-    overflow-y: visible;
-    border-right: none;
+    min-width: 0;
+  }
+
+  .mobile-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    width: 100%;
+    min-height: 68px;
+
+    padding: 12px 16px;
+
+    padding-top: max(
+      12px,
+      env(safe-area-inset-top)
+    );
+
+    background: var(--bg-secondary);
+
     border-bottom: 1px solid var(--border);
+
+    box-shadow: 0 4px 15px
+      rgba(0, 0, 0, 0.08);
   }
 
-  .sidebar-brand {
-    font-size: 32px;
+  .mobile-header .sidebar-brand {
+    margin: 0;
+    font-size: 29px;
+    letter-spacing: -1.5px;
   }
 
-  .brand-arrow {
-    width: 21px;
-    height: 21px;
-  }
-
-  .sidebar-subtitle {
-    margin-bottom: 18px;
-  }
-
-  .sidebar-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .sidebar-link {
-    padding: 11px 12px;
-    font-size: 13px;
-    gap: 9px;
-  }
-
-  .sidebar-link:hover {
-    transform: none;
-  }
-
-  .sidebar-bottom {
-    margin-top: 0;
-    padding-top: 20px;
-    padding-bottom: 0;
-  }
-
-  .subscription-card {
-    padding: 18px;
-  }
-
-  .subscription-description {
-    font-size: 12px;
-  }
-
-  .subscription-upgrade-button,
-  .subscription-secondary-button {
-    font-size: 13px;
+  .mobile-header .brand-arrow {
+    width: 19px;
+    height: 19px;
+    margin-left: 2px;
   }
 
   .main-content {
+    width: 100%;
+    min-width: 0;
     padding: 22px 16px;
+
+    padding-bottom: max(
+      22px,
+      env(safe-area-inset-bottom)
+    );
   }
 }
+
+/* =========================================
+   SMALL MOBILE DEVICES
+========================================= */
+
+@media (max-width: 360px) {
+  .mobile-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .mobile-header-left {
+    gap: 8px;
+  }
+
+  .mobile-header .sidebar-brand {
+    font-size: 26px;
+  }
+
+  .mobile-plan-badge {
+    font-size: 11px;
+    padding: 8px 9px;
+  }
+
+  .main-content {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .mobile-drawer-content {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar-link,
   .subscription-progress-fill,
   .subscription-upgrade-button,
-  .subscription-secondary-button {
+  .subscription-secondary-button,
+  .mobile-menu-button,
+  .mobile-close-button,
+  .mobile-plan-badge,
+  .mobile-drawer,
+  .mobile-drawer::backdrop {
     transition: none;
   }
 
   .subscription-spinner {
     animation: none;
+  }
+}
+
+/* =========================================
+   PRINT SUPPORT
+========================================= */
+
+@media print {
+  .sidebar,
+  .mobile-header,
+  .mobile-drawer {
+    display: none !important;
+  }
+
+  .layout-container {
+    display: block;
+  }
+
+  .main-content {
+    width: 100%;
+    padding: 0;
   }
 }
