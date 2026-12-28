@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
-import BusinessCharts from "../components/BusinessCharts";
+import BusinessCharts from "../components/LazyBusinessCharts";
 import "../styles/Dashboard.css";
 
 const operatingExpenseCategories = [

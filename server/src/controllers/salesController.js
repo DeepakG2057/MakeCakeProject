@@ -158,7 +158,7 @@ export const createSale = async (req, res) => {
             $inc: { stock: -quantity },
           },
           {
-            new: true,
+            returnDocument: "after",
             session,
           }
         );
@@ -751,7 +751,7 @@ export const resetSales = async (req, res) => {
             },
           },
           {
-            new: true,
+            returnDocument: "after",
             session,
           }
         );

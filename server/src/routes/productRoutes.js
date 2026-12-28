@@ -250,7 +250,7 @@ router.put(
         },
         { $set: updates },
         {
-          new: true,
+          returnDocument: "after",
           runValidators: true,
         }
       );

@@ -93,7 +93,7 @@ const updateStock = async (req, res, type) => {
           $inc: { stock: change },
         },
         {
-          new: true,
+          returnDocument: "after",
           session,
         }
       );

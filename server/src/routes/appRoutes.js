@@ -577,7 +577,7 @@ router.post(
           },
         },
         {
-          new: true,
+          returnDocument: "after",
           runValidators: true,
         }
       ).select("_id");
@@ -783,7 +783,7 @@ router.put(
           $set: updates,
         },
         {
-          new: true,
+          returnDocument: "after",
           runValidators: true,
         }
       ).select(businessProfileFields);
