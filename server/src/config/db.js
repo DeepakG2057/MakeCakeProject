@@ -1,23 +1,31 @@
 import mongoose from "mongoose";
 
 const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(
-      process.env.MONGO_URI,
-      {
-        serverSelectionTimeoutMS: 10000,
-      }
-    );
+  const mongoURI = process.env.MONGO_URI;
 
-    console.log(
-      `MongoDB connected: ${conn.connection.host}`
+  if (
+    typeof mongoURI !== "string" ||
+    !mongoURI.trim()
+  ) {
+    throw new Error(
+      "MongoDB configuration is missing."
     );
+  }
+
+  try {
+    await mongoose.connect(mongoURI, {
+      serverSelectionTimeoutMS: 10000,
+    });
+
+    console.log("MongoDB connected successfully.");
 
   } catch (error) {
-    console.error("MongoDB connection failed:");
-    console.dir(error, { depth: 4 });
+    console.error(
+      "MongoDB connection failed:",
+      error.name || "UnknownError"
+    );
 
-    process.exit(1);
+    throw error;
   }
 };
 
