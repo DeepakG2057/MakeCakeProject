@@ -3,6 +3,12 @@ import nodemailer from "nodemailer";
 const isProduction =
   process.env.NODE_ENV === "production";
 
+  console.log("EMAIL SERVICE CONFIG:", {
+  production: isProduction,
+  provider: isProduction ? "BREVO" : "GMAIL",
+  apiKeyAvailable: Boolean(process.env.BREVO_API_KEY),
+  senderAvailable: Boolean(process.env.EMAIL_USER),
+});
 // LOCAL DEVELOPMENT - GMAIL SMTP
 const localTransporter = !isProduction
   ? nodemailer.createTransport({
@@ -124,6 +130,7 @@ const sendBrevoEmail = async ({
 // SHARED EMAIL TRANSPORTER
 const transporter = {
   async sendMail(options) {
+    console.log("Email sending started...");
     if (isProduction) {
       return sendBrevoEmail(options);
     }
