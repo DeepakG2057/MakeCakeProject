@@ -1,3 +1,4 @@
+import { PAYMENT_MODE } from "../config/paymentEnvironment.js";
 import mongoose from "mongoose";
 import razorpay from "../config/razorpay.js";
 import Payment from "../models/Payment.js";
@@ -114,6 +115,7 @@ export const createOrder = async (req, res) => {
         amount: order.amount,
         currency: order.currency,
         keyId: process.env.RAZORPAY_KEY_ID,
+        paymentMode: PAYMENT_MODE,
         plan: "pro",
         durationDays: PRO_DURATION_DAYS,
       },
