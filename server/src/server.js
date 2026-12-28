@@ -83,7 +83,14 @@ const startServer = async () => {
       refundWorker = startRefundReconciliation();
     });
   } catch (error) {
-    console.error("Server startup failed:", error.name);
+    console.error("Server startup failed:", {
+      name: error.name,
+      code: error.code,
+      location: error.stack
+      ?.split("\n")
+      .filter((line) => line.trim().startsWith("at "))
+      .slice(0, 5),
+    });
     await shutdown("STARTUP_FAILURE", 1);
   }
 };
