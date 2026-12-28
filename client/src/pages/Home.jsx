@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 
 import {
@@ -15,7 +14,11 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
+import PublicFooter from "../components/PublicFooter";
+
 import "../styles/Home.css";
+
+// PLATFORM FEATURES
 
 const features = [
   {
@@ -56,14 +59,16 @@ const features = [
   },
 ];
 
+// SAMPLE DASHBOARD DATA
+
 const previewStats = [
   {
     label: "Total Revenue",
-    value: "₹84,500",
+    value: "\u20B984,500",
   },
   {
     label: "Net Profit",
-    value: "₹24,800",
+    value: "\u20B924,800",
   },
   {
     label: "Total Sales",
@@ -91,23 +96,50 @@ function Home() {
 
           <Link to="/" className="home-brand">
             Biz<span>Up</span>
-            <ArrowUpRight size={25} strokeWidth={3} />
+
+            <ArrowUpRight
+              size={25}
+              strokeWidth={3}
+            />
           </Link>
 
-          <nav className="home-nav-links">
+          <nav
+            className="home-nav-links"
+            aria-label="Main navigation"
+          >
             <a href="#features">Features</a>
             <a href="#overview">Overview</a>
+
+            <Link to="/pricing">
+              Pricing
+            </Link>
+
+            <Link to="/about">
+              About
+            </Link>
+
+            <Link to="/contact">
+              Contact
+            </Link>
           </nav>
 
           <div className="home-nav-actions">
-            <Link to="/login" className="home-login-link">
+
+            <Link
+              to="/login"
+              className="home-login-link"
+            >
               Log in
             </Link>
 
-            <Link to="/register" className="home-primary-btn">
+            <Link
+              to="/register"
+              className="home-primary-btn"
+            >
               Get Started
               <ArrowRight size={16} />
             </Link>
+
           </div>
 
         </div>
@@ -133,9 +165,10 @@ function Home() {
               </h1>
 
               <p className="home-hero-description">
-                Manage your inventory, track sales, understand
-                your profits and build a better business.
-                Everything you need, in one powerful workspace.
+                Manage your inventory, track sales,
+                understand your profits and build
+                a better business. Everything you
+                need, in one powerful workspace.
               </p>
 
               <div className="home-hero-actions">
@@ -144,41 +177,46 @@ function Home() {
                   to="/register"
                   className="home-primary-btn home-large-btn"
                 >
-                  Get Started
+                  Start Free Trial
                   <ArrowRight size={19} />
                 </Link>
 
-                <a
-                  href="#features"
+                <Link
+                  to="/pricing"
                   className="home-secondary-btn home-large-btn"
                 >
-                  Explore Features
-                </a>
+                  View Pricing
+                </Link>
 
               </div>
 
               <div className="home-hero-benefits">
+
                 <span>
                   <CheckCircle2 size={16} />
-                  All-in-one workspace
+                  14-day free trial
                 </span>
 
                 <span>
                   <CheckCircle2 size={16} />
-                  Simple to use
+                  No card required
                 </span>
 
                 <span>
                   <CheckCircle2 size={16} />
-                  Business insights
+                  No automatic renewal
                 </span>
+
               </div>
 
             </div>
 
             {/* DASHBOARD PREVIEW */}
 
-            <div className="home-preview" id="overview">
+            <div
+              className="home-preview"
+              id="overview"
+            >
 
               <div className="home-preview-topbar">
 
@@ -197,6 +235,8 @@ function Home() {
               </div>
 
               <div className="home-preview-body">
+
+                {/* PREVIEW SIDEBAR */}
 
                 <div className="home-preview-sidebar">
 
@@ -236,35 +276,53 @@ function Home() {
 
                 </div>
 
+                {/* PREVIEW MAIN CONTENT */}
+
                 <div className="home-preview-main">
 
                   <div className="home-preview-heading">
+
                     <div>
                       <h2>Business Overview</h2>
-                      <p>Understand your business at a glance.</p>
+
+                      <p>
+                        Understand your business at a glance.
+                      </p>
                     </div>
 
                     <TrendingUp size={24} />
+
                   </div>
 
+                  {/* SAMPLE STATISTICS */}
+
                   <div className="home-preview-stats">
+
                     {previewStats.map((stat) => (
                       <div
                         className="home-preview-stat"
                         key={stat.label}
                       >
                         <span>{stat.label}</span>
-                        <strong>{stat.value}</strong>
+
+                        <strong>
+                          {stat.value}
+                        </strong>
                       </div>
                     ))}
+
                   </div>
+
+                  {/* SAMPLE CHART */}
 
                   <div className="home-preview-chart">
 
                     <div className="home-chart-header">
+
                       <h3>Business Performance</h3>
 
                       <div className="home-chart-legend">
+
                         <span>
                           <i className="legend-revenue" />
                           Revenue
@@ -274,7 +332,9 @@ function Home() {
                           <i className="legend-profit" />
                           Profit
                         </span>
+
                       </div>
+
                     </div>
 
                     <div className="home-chart-bars">
@@ -313,7 +373,8 @@ function Home() {
                   </div>
 
                   <p className="home-sample-note">
-                    Illustrative dashboard with sample business data.
+                    Illustrative dashboard with sample
+                    business data.
                   </p>
 
                 </div>
@@ -327,7 +388,10 @@ function Home() {
 
         {/* FEATURES */}
 
-        <section className="home-features" id="features">
+        <section
+          className="home-features"
+          id="features"
+        >
           <div className="home-container">
 
             <div className="home-section-heading">
@@ -350,19 +414,27 @@ function Home() {
 
             <div className="home-feature-grid">
 
-              {features.map(({ icon: Icon, title, description }) => (
-                <article className="home-feature-card" key={title}>
+              {features.map(
+                ({ icon: Icon, title, description }) => (
+                  <article
+                    className="home-feature-card"
+                    key={title}
+                  >
 
-                  <div className="home-feature-icon">
-                    <Icon size={25} strokeWidth={1.8} />
-                  </div>
+                    <div className="home-feature-icon">
+                      <Icon
+                        size={25}
+                        strokeWidth={1.8}
+                      />
+                    </div>
 
-                  <h3>{title}</h3>
+                    <h3>{title}</h3>
 
-                  <p>{description}</p>
+                    <p>{description}</p>
 
-                </article>
-              ))}
+                  </article>
+                )
+              )}
 
             </div>
 
@@ -386,8 +458,9 @@ function Home() {
               </h2>
 
               <p>
-                Take control of your business with a workspace
-                built around what matters most.
+                Start your 14-day free trial and
+                explore everything BizUp has to offer.
+                No credit card required.
               </p>
 
               <Link
@@ -405,33 +478,9 @@ function Home() {
 
       </main>
 
-      {/* FOOTER */}
+      {/* SHARED PUBLIC FOOTER */}
 
-      <footer className="home-footer">
-        <div className="home-container home-footer-inner">
-
-          <div>
-            <Link to="/" className="home-brand">
-              Biz<span>Up</span>
-              <ArrowUpRight size={21} strokeWidth={3} />
-            </Link>
-
-            <p>Manage Better. Grow Bigger.</p>
-          </div>
-
-          <div className="home-footer-links">
-            <a href="#features">Features</a>
-            <Link to="/login">Log in</Link>
-            <Link to="/register">Get Started</Link>
-          </div>
-
-          <p className="home-copyright">
-            © {new Date().getFullYear()} BizUp.
-            All rights reserved.
-          </p>
-
-        </div>
-      </footer>
+      <PublicFooter />
 
     </div>
   );
