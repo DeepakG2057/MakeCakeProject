@@ -62,6 +62,24 @@ const startServer = async () => {
       throw new Error("Invalid server port.");
     }
     console.log("Connecting to MongoDB...");
+    // VALIDATE JWT CONFIGURATION
+
+    const secret = process.env.JWT_SECRET;
+
+    if (
+      !secret?.trim() ||
+      (
+        process.env.NODE_ENV === "production" &&
+        Buffer.byteLength(secret.trim(), "utf8") < 32
+      )
+    ) {
+      console.error("JWT_SECRET missing or too short.");
+
+      throw new Error(
+        "Invalid JWT configuration."
+      );
+    }
+
     await connectDB();
     const { default: app } = await import("./app.js");
     const { startRefundReconciliation } = await import(

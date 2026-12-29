@@ -13,6 +13,57 @@ import transporter from "../config/email.js";
 import { rateLimit } from "express-rate-limit";
 
 const router = express.Router();
+
+// AUTHENTICATION INPUT LIMITS
+
+const profileLimits = {
+  businessName: 150,
+  ownerName: 100,
+  businessPhone: 20,
+  businessAddress: 500,
+  businessEmail: 254,
+  businessTagline: 200,
+};
+
+// VALIDATE REQUEST BODY AND FIELD LENGTHS
+
+function checkAuthBody(limits = {}) {
+  return (req, res, next) => {
+    const body = req.body;
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Expected a JSON object.",
+      });
+    }
+
+    for (const [field, max] of Object.entries(limits)) {
+      const value = body[field];
+
+      if (value === undefined) continue;
+
+      if (
+        typeof value !== "string" ||
+        Array.from(value.trim()).length > max
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Invalid " + field +
+            " (max " + max + " characters).",
+        });
+      }
+    }
+
+    return next();
+  };
+}
+
 // ========================================
 // RATE LIMITERS
 // ========================================
@@ -147,7 +198,7 @@ const deleteBusinessLogo = async (userId, publicId) => {
     });
 
   } catch (error) {
-    console.error("Old logo cleanup error:", error);
+    console.error("Old logo cleanup error:", error?.name || "UnknownError");
   }
 };
 
@@ -158,6 +209,7 @@ const deleteBusinessLogo = async (userId, publicId) => {
 router.post(
   "/register",
   registerLimiter,
+  checkAuthBody({ name: 100, email: 254 }),
   async (req, res) => {
     let session;
 
@@ -295,7 +347,7 @@ router.post(
       });
 
     } catch (error) {
-      console.error("Registration error:", error);
+      console.error("Registration error:", error?.name || "UnknownError");
 
       if (error.code === 11000) {
         return res.status(409).json({
@@ -324,6 +376,7 @@ router.post(
 router.post(
   "/login",
   loginLimiter,
+  checkAuthBody(),
   async (req, res) => {
     try {
       const { email, password } = req.body;
@@ -350,9 +403,18 @@ router.post(
         });
       }
 
+      // ENFORCE BCRYPT INPUT LIMIT
+
+      if (Buffer.byteLength(password, "utf8") > 72) {
+        return res.status(401).json({
+          success: false,
+          message: "Invalid email or password",
+        });
+      }
+
       const user = await User.findOne({
         email: normalizedEmail,
-      });
+      }).select("+password");
 
       const dummyHash =
         "$2b$12$MLgKVk0YaACiriI2oUBIt.TkN9BrOESg68Qt3UWz7CwtsBfVLrB/6";
@@ -397,7 +459,7 @@ router.post(
       });
 
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("Login error:", error?.name || "UnknownError");
 
       return res.status(500).json({
         success: false,
@@ -414,6 +476,7 @@ router.post(
 router.post(
   "/forgot-password",
   forgotPasswordLimiter,
+  checkAuthBody(),
   async (req, res) => {
     try {
       const { email } = req.body;
@@ -556,7 +619,7 @@ you can safely ignore this email.
                 color: #777;
                 font-size: 12px;
               ">
-                BizUp â€” Business Management Made Simple
+                BizUp &mdash; Business Management Made Simple
               </p>
 
             </div>
@@ -606,6 +669,7 @@ you can safely ignore this email.
 router.post(
   "/reset-password",
   resetPasswordLimiter,
+  checkAuthBody(),
   async (req, res) => {
     try {
       const { token, password } = req.body;
@@ -725,7 +789,7 @@ router.post(
 router.get("/me", authMiddleware, async (req, res) => {
   try {
     const user = await User.findById(req.userId)
-      .select("-password -tokenVersion");
+      .select("_id name email createdAt updatedAt " + businessProfileFields);
 
     if (!user) {
       return res.status(404).json({
@@ -740,7 +804,7 @@ router.get("/me", authMiddleware, async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Profile error:", error);
+    console.error("Profile error:", error?.name || "UnknownError");
 
     return res.status(500).json({
       success: false,
@@ -775,10 +839,7 @@ router.get(
       });
 
     } catch (error) {
-      console.error(
-        "Business profile fetch error:",
-        error
-      );
+      console.error("Business profile fetch error:", error?.name || "UnknownError");
 
       return res.status(500).json({
         success: false,
@@ -796,6 +857,7 @@ router.put(
   "/business-profile",
   authMiddleware,
   subscriptionMiddleware,
+  checkAuthBody(profileLimits),
   async (req, res) => {
     try {
       const existingUser = await User.findById(req.userId)
@@ -899,10 +961,7 @@ router.put(
             logoData.businessLogoPublicId;
 
         } catch (error) {
-          console.error(
-            "Logo verification error:",
-            error
-          );
+          console.error("Logo verification error:", error?.name || "UnknownError");
 
           return res.status(400).json({
             success: false,
@@ -951,10 +1010,7 @@ router.put(
       });
 
     } catch (error) {
-      console.error(
-        "Business profile update error:",
-        error
-      );
+      console.error("Business profile update error:", error?.name || "UnknownError");
 
       return res.status(500).json({
         success: false,

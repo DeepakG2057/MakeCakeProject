@@ -247,3 +247,60 @@ test("Session version change invalidates the previous login", async () => {
   await User.updateOne({_id:b.id},{$inc:{tokenVersion:1}});
   expectStatus(await request("/auth/me",b),401);
 });
+
+
+// AUTHENTICATION SECURITY TESTS
+
+test("Auth field limits", async () => {
+  expectStatus(
+    await request(
+      "/auth/register",
+      null,
+      "POST",
+      {
+        name: "a".repeat(101),
+        email: "limits@example.com",
+        password: "TestOnly123",
+      }
+    ),
+    400
+  );
+
+  expectStatus(
+    await request(
+      "/auth/business-profile",
+      a,
+      "PUT",
+      {
+        businessName: "a".repeat(151),
+      }
+    ),
+    400
+  );
+});
+
+test("User queries and profile exclude credentials", async () => {
+  const user = await User.findById(a.id).lean();
+
+  assert.ok(user);
+
+  assert.equal(user.password, undefined);
+
+  const result = await request("/auth/me", a);
+
+  expectStatus(result, 200);
+
+  assert.ok(result.data.user.email);
+
+  for (const key of [
+    "password",
+    "passwordResetToken",
+    "passwordResetExpires",
+    "tokenVersion",
+  ]) {
+    assert.equal(
+      Object.hasOwn(result.data.user, key),
+      false
+    );
+  }
+});

@@ -15,6 +15,8 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import webhookRoutes from "./routes/webhookRoutes.js";
 
+import mongoose from "mongoose";
+
 const app = express();
 
 const isProduction =
@@ -104,6 +106,36 @@ app.use(
 
 // PARSE COOKIES
 app.use(cookieParser());
+
+// DATABASE READINESS CHECK
+
+app.get("/ready", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  const db = mongoose.connection;
+
+  if (db.readyState === 1 && db.db) {
+    try {
+      await db.db.command(
+        { ping: 1 },
+        { timeoutMS: 2000 }
+      );
+
+      return res.status(200).json({
+        success: true,
+        status: "ready",
+      });
+
+    } catch {
+      // Never expose database error details
+    }
+  }
+
+  return res.status(503).json({
+    success: false,
+    status: "unavailable",
+  });
+});
 
 // HEALTH CHECK
 app.get("/health", (req, res) => {
