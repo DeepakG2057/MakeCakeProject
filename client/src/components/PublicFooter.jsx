@@ -62,9 +62,9 @@ function PublicFooter() {
               Contact Us
             </Link>
 
-            <a href="mailto:bizupsupport@gmail.com">
+            <a href="mailto:getbizup.support@gmail.com">
               <Mail size={15} />
-              bizupsupport@gmail.com
+              getbizup.support@gmail.com
             </a>
 
             <a href="tel:+919484604966">

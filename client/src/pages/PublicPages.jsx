@@ -34,7 +34,7 @@ import "../styles/PublicPages.css";
 
 const BUSINESS_NAME = "BizUp";
 
-const SUPPORT_EMAIL = "bizupsupport@gmail.com";
+const SUPPORT_EMAIL = "getbizup.support@gmail.com";
 
 const SUPPORT_PHONE = "+919484604966";
 
