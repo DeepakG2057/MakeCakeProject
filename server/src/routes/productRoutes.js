@@ -1,3 +1,8 @@
+import mongoose from "mongoose";
+import Sale from "../models/Sale.js";
+import StockTransaction from "../models/StockTransaction.js";
+import productInput from "../services/productInput.js";
+import { writeOnce, WriteError } from "../services/writeOnce.js";
 
 import express from "express";
 import Product from "../models/Product.js";
@@ -6,6 +11,12 @@ import cloudinary from "../config/cloudinary.js";
 import subscriptionMiddleware from "../middleware/subscriptionMiddleware.js";
 
 const router = express.Router();
+
+router.param("id", (req, res, next, id) => {
+  if (!mongoose.isObjectIdOrHexString(id))
+    return res.status(400).json({success:false, message:"Invalid product ID"});
+  return next();
+});
 
 // VERIFY CLOUDINARY IMAGE OWNERSHIP
 const verifyImage = async (userId, publicId) => {
@@ -23,6 +34,8 @@ const verifyImage = async (userId, publicId) => {
     type: "upload",
   });
 
+  if (resource.public_id !== publicId || typeof resource.secure_url !== "string" || !resource.secure_url.startsWith("https://"))
+    throw new WriteError(400, "Image verification failed.");
   return {
     image: resource.secure_url,
     imagePublicId: resource.public_id,
@@ -51,7 +64,7 @@ const deleteCloudinaryImage = async (publicId, userId) => {
       invalidate: true,
     });
   } catch (error) {
-    console.error("Cloudinary cleanup error:", error);
+    console.error("Cloudinary cleanup error:", error?.name || "Error");
   }
 };
 
@@ -60,6 +73,7 @@ router.post(
   "/",
   authMiddleware,
   subscriptionMiddleware,
+  productInput,
   async (req, res) => {
     try {
       const {
@@ -84,16 +98,35 @@ router.post(
         );
       }
 
-      const product = await Product.create({
-        user: req.userId,
-        name,
-        description,
-        category,
-        costPrice,
-        price,
-        stock,
-        ...imageData,
-      });
+      const session = await mongoose.startSession();
+      let result;
+      try {
+        result = await writeOnce(req, "product", session, async () => {
+          const [doc] = await Product.create([{
+            user: req.userId,
+            name,
+            description,
+            category,
+            costPrice,
+            price,
+            stock,
+            lowStockThreshold: req.body.lowStockThreshold,
+            ...imageData,
+          }], { session });
+          if (doc.stock > 0) {
+            await StockTransaction.create([{
+              user: req.userId, product: doc._id, productName: doc.name,
+              quantity: doc.stock, previousStock: 0, newStock: doc.stock,
+              type: "IN", reason: "Opening stock",
+            }], { session });
+          }
+          return doc;
+        });
+      } finally {
+        await session.endSession();
+      }
+      const product = result.doc || await Product.findOne({ _id: result.id, user: req.userId });
+      if (!product) throw new WriteError(409, "Previously created product is no longer available.");
 
       return res.status(201).json({
         success: true,
@@ -101,7 +134,8 @@ router.post(
         product,
       });
     } catch (error) {
-      console.error("Create product error:", error);
+      if (error instanceof WriteError) return res.status(error.status).json({ success:false, message:error.message });
+      console.error("Create product error:", error?.name || "Error");
 
       return res.status(400).json({
         success: false,
@@ -124,7 +158,7 @@ router.get("/", authMiddleware, async (req, res) => {
       products,
     });
   } catch (error) {
-    console.error("Fetch products error:", error);
+    console.error("Fetch products error:", error?.name || "Error");
 
     return res.status(500).json({
       success: false,
@@ -149,7 +183,7 @@ router.get("/low-stock", authMiddleware, async (req, res) => {
       products,
     });
   } catch (error) {
-    console.error("Low stock fetch error:", error);
+    console.error("Low stock fetch error:", error?.name || "Error");
 
     return res.status(500).json({
       success: false,
@@ -190,6 +224,7 @@ router.put(
   "/:id",
   authMiddleware,
   subscriptionMiddleware,
+  productInput,
   async (req, res) => {
     try {
       const existingProduct = await Product.findOne({
@@ -210,7 +245,7 @@ router.put(
         "category",
         "costPrice",
         "price",
-        "stock",
+        "lowStockThreshold",
       ];
 
       const updates = {};
@@ -243,6 +278,8 @@ router.put(
         Object.assign(updates, imageData);
       }
 
+      if (!Object.keys(updates).length)
+        return res.status(400).json({ success:false, message:"No product changes supplied." });
       const product = await Product.findOneAndUpdate(
         {
           _id: req.params.id,
@@ -279,7 +316,8 @@ router.put(
         product,
       });
     } catch (error) {
-      console.error("Update product error:", error);
+      if (error instanceof WriteError) return res.status(error.status).json({ success:false, message:error.message });
+      console.error("Update product error:", error?.name || "Error");
 
       return res.status(400).json({
         success: false,
@@ -296,9 +334,17 @@ router.delete(
   subscriptionMiddleware,
   async (req, res) => {
     try {
-      const product = await Product.findOneAndDelete({
-        _id: req.params.id,
-        user: req.userId,
+      const product = await mongoose.connection.transaction(async session => {
+        const item = await Product.findOneAndDelete({
+          _id: req.params.id, user: req.userId,
+        }, { session });
+        if (!item) return null;
+        const used = await Sale.exists({
+          user: req.userId, "items.product": item._id,
+        }).session(session);
+        if (used) throw new WriteError(409,
+          "This product has sales history. Keep the product to preserve stock restoration.");
+        return item;
       });
 
       if (!product) {
@@ -318,7 +364,8 @@ router.delete(
         message: "Product deleted successfully",
       });
     } catch (error) {
-      console.error("Delete product error:", error);
+      if (error instanceof WriteError) return res.status(error.status).json({ success:false, message:error.message });
+      console.error("Delete product error:", error?.name || "Error");
 
       return res.status(400).json({
         success: false,

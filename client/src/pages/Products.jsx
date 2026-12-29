@@ -1,3 +1,4 @@
+import useSubmission from "../services/useSubmission";
 
 import { useEffect, useState, useRef } from "react";
 import {
@@ -21,6 +22,7 @@ const initialForm = {
   costPrice: "",
   price: "",
   stock: "",
+  lowStockThreshold: "5",
   image: "",
   imagePublicId: "",
 };
@@ -74,6 +76,8 @@ function ProductImage({ src, name }) {
 }
 
 function Products() {
+  const submission = useSubmission();
+
   // SUBSCRIPTION CONTEXT
   const {
     canWrite,
@@ -133,6 +137,7 @@ function Products() {
 
   // RESET FORM
   const resetForm = () => {
+    submission.clear();
     setForm({ ...initialForm });
     setEditingId(null);
     setSelectedFile(null);
@@ -307,6 +312,7 @@ function Products() {
       costPrice: product.costPrice ?? 0,
       price: product.price,
       stock: product.stock,
+      lowStockThreshold: product.lowStockThreshold ?? 5,
       image: product.image || "",
       imagePublicId: product.imagePublicId || "",
     });
@@ -325,8 +331,20 @@ function Products() {
 
     if (writeDisabled) return;
 
+    if (!form.name.trim() || !form.category.trim() ||
+        (!editingId && !Number.isSafeInteger(Number(form.stock))) ||
+        !Number.isSafeInteger(Number(form.lowStockThreshold)) ||
+        [form.costPrice,form.price].some(value => {
+          const n = Number(value), cents = Math.round(n*100);
+          return n < 0 || !Number.isSafeInteger(cents) || cents/100 !== n;
+        })) {
+      setMessage("Check name, category, whole quantities and prices (up to two decimal places).");
+      return;
+    }
+    if (!submission.start()) return;
     setSaving(true);
     setMessage("");
+
 
     try {
       let imagePublicId = form.imagePublicId;
@@ -354,7 +372,8 @@ function Products() {
         category: form.category,
         costPrice: Number(form.costPrice),
         price: Number(form.price),
-        stock: Number(form.stock),
+        ...(!editingId ? { stock: Number(form.stock) } : {}),
+        lowStockThreshold: Number(form.lowStockThreshold),
         imagePublicId,
         removeImage: removeImage && !imagePublicId,
       };
@@ -367,7 +386,8 @@ function Products() {
 
         setMessage("Product updated successfully!");
       } else {
-        await API.post("/products", productData);
+        await API.post("/products", submission.payload("product", productData));
+        submission.clear();
 
         setMessage("Product added successfully!");
       }
@@ -384,6 +404,7 @@ function Products() {
             : "Could not add product")
       );
     } finally {
+      submission.end();
       setSaving(false);
     }
   };
@@ -396,7 +417,7 @@ function Products() {
       "Are you sure you want to delete this product?"
     );
 
-    if (!confirmed) return;
+    if (!confirmed || !submission.start()) return;
 
     setSaving(true);
 
@@ -418,6 +439,7 @@ function Products() {
           "Could not delete product"
       );
     } finally {
+      submission.end();
       setSaving(false);
     }
   };
@@ -466,7 +488,7 @@ function Products() {
           onSubmit={handleSubmit}
         >
           <input
-            name="name"
+            name="name" maxLength={150}
             placeholder="Product Name"
             value={form.name}
             onChange={handleChange}
@@ -475,7 +497,7 @@ function Products() {
           />
 
           <input
-            name="category"
+            name="category" maxLength={100}
             placeholder="Product Category"
             value={form.category}
             onChange={handleChange}
@@ -485,7 +507,7 @@ function Products() {
 
           <textarea
             className="form-full-width"
-            name="description"
+            name="description" maxLength={2000}
             placeholder="Product Description"
             value={form.description}
             onChange={handleChange}
@@ -519,6 +541,8 @@ function Products() {
           <input
             type="number"
             name="stock"
+            aria-label={editingId ? "Stock when editing began" : "Opening stock"}
+            readOnly={!!editingId}
             placeholder="Stock Quantity"
             min="0"
             step="1"
@@ -527,6 +551,22 @@ function Products() {
             disabled={writeDisabled}
             required
           />
+
+
+          <input
+            type="number"
+            name="lowStockThreshold"
+            aria-label="Low stock alert threshold"
+            placeholder="Low stock threshold"
+            min="0" step="1" required
+            value={form.lowStockThreshold}
+            onChange={handleChange}
+            disabled={writeDisabled}
+          />
+          <small className="form-full-width" style={{color:"var(--text-secondary)"}}>
+            {editingId ? "Stock shown is a snapshot. Change quantities in Inventory. " : "Set opening stock above. "}
+            Low stock alert at {form.lowStockThreshold || "0"} units or fewer.
+          </small>
 
           {/* IMAGE UPLOAD SECTION */}
 

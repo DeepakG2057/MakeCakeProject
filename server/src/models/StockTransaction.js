@@ -25,21 +25,26 @@ const stockTransactionSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 1,
+      validate: Number.isSafeInteger,
     },
 
     previousStock: {
       type: Number,
       required: true,
       min: 0,
+      validate: Number.isSafeInteger,
     },
 
     newStock: {
       type: Number,
       required: true,
       min: 0,
+      validate: Number.isSafeInteger,
     },
 
+    productName: { type: String, trim: true },
     reason: {
+      maxlength: 500,
       type: String,
       trim: true,
       default: "",
@@ -47,6 +52,13 @@ const stockTransactionSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+  stockTransactionSchema.index({ user: 1, createdAt: -1, _id: -1 });
+  stockTransactionSchema.pre("validate", function () {
+    const change = this.type === "IN" ? this.quantity : -this.quantity;
+    if (this.previousStock + change !== this.newStock)
+      this.invalidate("newStock", "Stock movement does not balance.");
+  });
 
 const StockTransaction = mongoose.model(
   "StockTransaction",

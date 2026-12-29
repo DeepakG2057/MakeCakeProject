@@ -1,3 +1,4 @@
+import useSubmission from "../services/useSubmission";
 
 import { useEffect, useState } from "react";
 import {
@@ -12,6 +13,8 @@ import { useSubscription } from "../context/SubscriptionContext";
 import "../styles/Sales.css";
 
 function Sales() {
+  const submission = useSubmission();
+
   // SUBSCRIPTION CONTEXT
   const {
     canWrite,
@@ -76,7 +79,7 @@ function Sales() {
         salesResponse.data.sales || []
       );
     } catch (error) {
-      console.error("Error fetching sales:", error);
+      console.error("Error fetching sales:", error.name);
 
       setMessage(
         error.response?.data?.message ||
@@ -95,10 +98,7 @@ function Sales() {
         profileResponse.data.businessProfile || {}
       );
     } catch (error) {
-      console.error(
-        "Error fetching business profile:",
-        error
-      );
+      console.error("Error fetching business profile:", error.name);
     } finally {
       setLoading(false);
     }
@@ -143,7 +143,7 @@ function Sales() {
     const newQuantity = Number(quantity);
 
     if (
-      !Number.isInteger(newQuantity) ||
+      !Number.isSafeInteger(newQuantity) ||
       newQuantity <= 0
     ) {
       setMessage(
@@ -165,6 +165,11 @@ function Sales() {
       return;
     }
 
+    if (!existingItem && cart.length >= 200) {
+      setMessage("A sale supports up to 200 products.");
+      setMessageType("error");
+      return;
+    }
     if (existingItem) {
       setCart((prev) =>
         prev.map((item) =>
@@ -207,11 +212,9 @@ function Sales() {
   };
 
   // TOTAL SALE AMOUNT
-  const totalAmount = cart.reduce(
-    (total, item) =>
-      total + item.price * item.quantity,
-    0
-  );
+  const paise = price => Math.round(price * 100);
+  const totalPaise = cart.reduce((sum, item) => sum + paise(item.price) * item.quantity, 0);
+  const totalAmount = totalPaise / 100;
 
   // CUSTOMER DETAILS
   const handleCustomerChange = (e) => {
@@ -241,16 +244,25 @@ function Sales() {
       return;
     }
 
+    if (!Number.isSafeInteger(totalPaise)) {
+      setMessage("Total is outside the supported range.");
+      setMessageType("error");
+      return;
+    }
+    if (!submission.start()) return;
     try {
       setSaving(true);
 
-      const response = await API.post("/sales", {
+      setLatestSale(null);
+      const response = await API.post("/sales", submission.payload("sale", {
         ...customer,
         items: cart.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          expectedPaise: paise(item.price),
         })),
-      });
+      }));
+      submission.clear();
 
       setMessage(
         response.data.message ||
@@ -274,15 +286,32 @@ function Sales() {
 
       await fetchSalesData();
     } catch (error) {
+      if (error.response?.data?.code === "PRICE_CHANGED") {
+        try {
+          const fresh = (await API.get("/products")).data.products;
+          setProducts(fresh);
+          setCart(previous => previous.map(item => {
+            const product = fresh.find(row => row._id === item.productId);
+            return product ? {...item, price:product.price, name:product.name} : item;
+          }));
+          setMessage("Prices changed. No sale was saved. Review the updated total and press Complete Sale again to confirm.");
+        } catch {
+          setMessage("Prices changed. No sale was saved. Refresh and review the cart.");
+        }
+        setMessageType("error");
+        return;
+      }
       await handleSubscriptionError(error);
+
 
       setMessage(
         error.response?.data?.message ||
-          "Unable to create sale."
+          "Sale unconfirmed. Check history before retrying. Retry unchanged in this tab to reuse the request."
       );
 
       setMessageType("error");
     } finally {
+      submission.end();
       setSaving(false);
     }
   };
@@ -428,7 +457,7 @@ function Sales() {
                     <td>{item.quantity}</td>
 
                     <td>
-                      ₹{item.price * item.quantity}
+                      ₹{(paise(item.price) * item.quantity / 100).toFixed(2)}
                     </td>
 
                     <td>
@@ -472,7 +501,7 @@ function Sales() {
               <input
                 id="sale-customer-name"
                 type="text"
-                name="customerName"
+                name="customerName" maxLength={150}
                 value={customer.customerName}
                 onChange={handleCustomerChange}
                 placeholder="Walk-in Customer"
@@ -488,7 +517,7 @@ function Sales() {
               <input
                 id="sale-customer-phone"
                 type="tel"
-                name="customerPhone"
+                name="customerPhone" maxLength={30}
                 value={customer.customerPhone}
                 onChange={handleCustomerChange}
                 placeholder="Phone number"
@@ -530,7 +559,7 @@ function Sales() {
               <input
                 id="sale-notes"
                 type="text"
-                name="notes"
+                name="notes" maxLength={2000}
                 value={customer.notes}
                 onChange={handleCustomerChange}
                 placeholder="Optional notes"

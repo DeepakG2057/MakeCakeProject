@@ -1,3 +1,4 @@
+import { writeOnce, WriteError } from "../services/writeOnce.js";
 
 import mongoose from "mongoose";
 import Sale from "../models/Sale.js";
@@ -6,8 +7,9 @@ import StockTransaction from "../models/StockTransaction.js";
 
 // BUSINESS ERROR HELPER
 class SalesError extends Error {
-  constructor(message, status = 400) {
+  constructor(message, status = 400, code) {
     super(message);
+    this.code = code;
     this.status = status;
   }
 }
@@ -99,6 +101,7 @@ export const createSale = async (req, res) => {
     }
 
     const productQuantities = new Map();
+    const expected = new Map();
 
     for (const item of items) {
       if (
@@ -134,14 +137,19 @@ export const createSale = async (req, res) => {
         );
       }
 
+      if (!Number.isSafeInteger(item.expectedPaise) || item.expectedPaise < 0 ||
+          (expected.has(key) && expected.get(key) !== item.expectedPaise))
+        throw new SalesError("Refresh BizUp and check product prices before submitting.");
+      expected.set(key, item.expectedPaise);
       productQuantities.set(key, combinedQuantity);
+
     }
 
     session = await mongoose.startSession();
 
     let sale;
 
-    await session.withTransaction(async () => {
+    const result = await writeOnce(req, "sale", session, async () => {
       const saleItems = [];
       const stockTransactions = [];
 
@@ -198,6 +206,9 @@ export const createSale = async (req, res) => {
         }
 
         const pricePaise = Math.round(price * 100);
+        if (expected.get(productId) !== pricePaise) {
+          throw new SalesError("Prices changed. Check the revised cart before confirming.", 409, "PRICE_CHANGED");
+        }
         const subtotalPaise = pricePaise * quantity;
 
         if (
@@ -226,6 +237,7 @@ export const createSale = async (req, res) => {
         stockTransactions.push({
           user: req.userId,
           product: product._id,
+          productName: product.name,
           type: "OUT",
           quantity,
           previousStock,
@@ -263,8 +275,10 @@ export const createSale = async (req, res) => {
         { session }
       );
 
-      sale = createdSale;
+      return createdSale;
     });
+    sale = result.doc || await Sale.findOne({ _id: result.id, user: req.userId });
+    if (!sale) throw new WriteError(409, "Previously completed sale was reset. Check sales history.");
 
     return res.status(201).json({
       success: true,
@@ -273,9 +287,10 @@ export const createSale = async (req, res) => {
     });
 
   } catch (error) {
-    if (error instanceof SalesError) {
+    if (error instanceof SalesError || error instanceof WriteError) {
       return res.status(error.status).json({
         success: false,
+        code: error.code,
         message: error.message,
       });
     }
@@ -483,9 +498,10 @@ export const getCustomerSales = async (req, res) => {
     });
 
   } catch (error) {
-    if (error instanceof SalesError) {
+    if (error instanceof SalesError || error instanceof WriteError) {
       return res.status(error.status).json({
         success: false,
+        code: error.code,
         message: error.message,
       });
     }
@@ -779,6 +795,7 @@ export const resetSales = async (req, res) => {
         stockTransactions.push({
           user: req.userId,
           product: product._id,
+          productName: product.name,
           type: "IN",
           quantity,
           previousStock,
@@ -816,9 +833,10 @@ export const resetSales = async (req, res) => {
     });
 
   } catch (error) {
-    if (error instanceof SalesError) {
+    if (error instanceof SalesError || error instanceof WriteError) {
       return res.status(error.status).json({
         success: false,
+        code: error.code,
         message: error.message,
       });
     }

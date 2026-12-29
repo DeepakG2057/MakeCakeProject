@@ -304,3 +304,90 @@ test("User queries and profile exclude credentials", async () => {
     );
   }
 });
+
+// These tests use the existing disposable local replica set only.
+const bizId = n => n.toString(16).padStart(32,"0");
+async function bizFixture(n, stock = 8) {
+  const data = {name:"Fixture "+n, category:"Local", price:12.35, costPrice:8,
+    stock, lowStockThreshold:2, requestId:bizId(n)};
+  const result = await request("/products",a,"POST",data);
+  expectStatus(result,201);
+  const product = result.data.product;
+  assert.equal(product.lowStockThreshold,2);
+  return product._id;
+}
+
+test("Opening stock is logged, stale product edits cannot replace stock",async () => {
+  const id = await bizFixture(101);
+  const history = await request("/stock/history",a);
+  expectStatus(history,200);
+  const entry = history.data.history.find(h=>h.product?._id===id);
+  assert.equal(entry.previousStock,0);
+  assert.equal(entry.newStock,8);
+  expectStatus(await request("/products/"+id,a,"PUT",{stock:90}),400);
+  expectStatus(await request("/products/"+id,a,"PUT",{price:true}),400);
+  expectStatus(await request("/products/"+id,a,"PUT",{lowStockThreshold:0}),200);
+  const p = await Product.findById(id);
+  assert.equal(p.stock,8);
+  assert.equal(p.lowStockThreshold,0);
+});
+
+test("Repeated stock request changes quantity only once", async()=>{
+  const productId=await bizFixture(102);
+  const body={productId,quantity:2,requestId:bizId(202)};
+  const move = data => request("/stock/out",a,"POST",data);
+  expectStatus(await move(body),200);
+  expectStatus(await move(body),200);
+  expectStatus(await move({...body,quantity:1}),409);
+  expectStatus(await move({...body,quantity:9,requestId:bizId(203)}),400);
+  assert.equal((await Product.findById(productId)).stock,6);
+});
+
+test("Stale cart price rolls back all product changes", async()=>{
+  const first=await bizFixture(103), second=await bizFixture(104);
+  const result=await request("/sales",a,"POST",{requestId:bizId(204),items:[
+    {productId:first,quantity:1,expectedPaise:1235},
+    {productId:second,quantity:1,expectedPaise:1299},
+  ]});
+  expectStatus(result,409);
+  assert.equal(result.data.code,"PRICE_CHANGED");
+  for(const id of [first,second])assert.equal((await Product.findById(id)).stock,8);
+});
+
+test("Simultaneous sale retries reuse invoice and preserve sold product",async()=>{
+  const productId=await bizFixture(105,2);
+  const data={requestId:bizId(205),items:[{productId,quantity:2,expectedPaise:1235}]};
+  const send = () => request("/sales",a,"POST",data);
+  const [one,two]=await Promise.all([send(),send()]);
+  expectStatus(one,201);
+  expectStatus(two,201);
+  assert.equal(one.data.sale._id,two.data.sale._id);
+  assert.equal(one.data.sale.totalAmount,24.7);
+  assert.equal((await Product.findById(productId)).stock,0);
+  expectStatus(await request("/products/"+productId,a,"DELETE"),409);
+  assert.ok(await Product.exists({_id:productId}));
+  expectStatus(await request("/sales",a,"POST",{...data,notes:"changed"}),409);
+});
+
+test("Local sales reset restores stock and a late retry cannot recreate the sale",async()=>{
+  assert.equal(mongoose.connection.host,"127.0.0.1");
+  assert.equal(mongoose.connection.name,"bizup_local_tests");
+  const productId=await bizFixture(110,4);
+  const data={requestId:bizId(210),items:[{productId,quantity:1,expectedPaise:1235}]};
+  expectStatus(await request("/sales",a,"POST",data),201);
+  assert.equal((await Product.findById(productId)).stock,3);
+  expectStatus(await request("/sales/reset",a,"DELETE"),200);
+  assert.equal((await Product.findById(productId)).stock,4);
+  expectStatus(await request("/sales",a,"POST",data),409);
+  assert.equal((await Product.findById(productId)).stock,4);
+  expectStatus(await request("/products/"+productId,a,"DELETE"),200);
+});
+
+test("Stock movement model rejects fractional or inconsistent records",async()=>{
+  const Movement=mongoose.model("StockTransaction");
+  const row={user:a.id,product:a.product._id,type:"OUT",quantity:1,previousStock:5,newStock:4};
+  await new Movement(row).validate();
+  await assert.rejects(new Movement({...row,newStock:2}).validate(),{name:"ValidationError"});
+  await assert.rejects(new Movement({...row,quantity:1.5,newStock:3.5}).validate(),{name:"ValidationError"});
+});
+

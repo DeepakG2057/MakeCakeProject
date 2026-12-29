@@ -1,3 +1,4 @@
+import { writeOnce, WriteError } from "../services/writeOnce.js";
 
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
@@ -67,7 +68,7 @@ const updateStock = async (req, res, type) => {
     let product;
     let transaction;
 
-    await session.withTransaction(async () => {
+    const result = await writeOnce(req, "stock-" + type, session, async () => {
       const filter = {
         _id: productId,
         user: req.userId,
@@ -139,6 +140,7 @@ const updateStock = async (req, res, type) => {
             {
               user: req.userId,
               product: product._id,
+              productName: product.name,
               type,
               quantity,
               previousStock,
@@ -149,8 +151,12 @@ const updateStock = async (req, res, type) => {
           { session }
         );
 
-      transaction = transactions[0];
+      return transactions[0];
     });
+    transaction = result.doc || await StockTransaction.findOne({ _id: result.id, user: req.userId });
+    if (!transaction) throw new WriteError(409, "Already applied. History was cleared.");
+    if (result.replay) product = await Product.findOne({ _id: transaction.product, user: req.userId });
+
 
     return res.status(200).json({
       success: true,
@@ -163,7 +169,7 @@ const updateStock = async (req, res, type) => {
     });
 
   } catch (error) {
-    if (error instanceof StockError) {
+    if (error instanceof StockError || error instanceof WriteError) {
       return res.status(error.status).json({
         success: false,
         message: error.message,
@@ -208,7 +214,7 @@ export const getStockHistory = async (req, res) => {
         select: "name category",
         match: { user: req.userId },
       })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 });
 
     return res.status(200).json({
       success: true,

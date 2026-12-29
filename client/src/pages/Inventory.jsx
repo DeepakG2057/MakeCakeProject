@@ -1,3 +1,4 @@
+import useSubmission from "../services/useSubmission";
 
 import { useEffect, useState, useRef } from "react";
 import {
@@ -13,6 +14,8 @@ import SubscriptionNotice from "../components/SubscriptionNotice";
 import "../styles/Inventory.css";
 
 function Inventory() {
+  const submission = useSubmission();
+
   // SUBSCRIPTION CONTEXT
   const {
     canWrite,
@@ -110,7 +113,7 @@ function Inventory() {
           : fetchedProducts[0]?._id || "",
       }));
     } catch (error) {
-      console.error("Error fetching inventory:", error);
+      console.error("Error fetching inventory:", error.name);
 
       setMessage(
         error.response?.data?.message ||
@@ -146,7 +149,7 @@ function Inventory() {
 
     if (
       !form.productId ||
-      !Number.isInteger(quantity) ||
+      !Number.isSafeInteger(quantity) ||
       quantity <= 0
     ) {
       setMessage(
@@ -157,6 +160,16 @@ function Inventory() {
       return;
     }
 
+    const product = products.find(x => x._id === form.productId);
+    if (!product || !["IN","OUT"].includes(form.type) ||
+        (form.type === "OUT" && quantity > product.stock) ||
+        (form.type === "IN" && !Number.isSafeInteger(product.stock + quantity))) {
+      setMessage("Check product and available stock. Refresh if another sale was made.");
+      setMessageType("error");
+      return;
+    }
+    if (!submission.start()) return;
+
     try {
       setSaving(true);
 
@@ -165,11 +178,12 @@ function Inventory() {
           ? "/stock/in"
           : "/stock/out";
 
-      const response = await API.post(endpoint, {
+      const response = await API.post(endpoint, submission.payload(endpoint, {
         productId: form.productId,
         quantity,
         reason: form.reason,
-      });
+      }));
+      submission.clear();
 
       setMessage(
         response.data.message ||
@@ -190,11 +204,12 @@ function Inventory() {
 
       setMessage(
         error.response?.data?.message ||
-          "Unable to update stock."
+          "Update unconfirmed. Check history before retrying. Retry unchanged in this tab to reuse the request."
       );
 
       setMessageType("error");
     } finally {
+      submission.end();
       setSaving(false);
     }
   };
@@ -217,7 +232,7 @@ function Inventory() {
 
   // RESET STOCK TRANSACTION HISTORY
   const handleResetHistory = async () => {
-    if (resetDisabled || !showResetModal) return;
+    if (resetDisabled || !showResetModal || !submission.start()) return;
 
     try {
       setResetting(true);
@@ -260,6 +275,7 @@ function Inventory() {
         setShowResetModal(false);
       }
     } finally {
+      submission.end();
       setResetting(false);
     }
   };
@@ -385,7 +401,7 @@ function Inventory() {
             <input
               id="inventory-reason"
               type="text"
-              name="reason"
+              name="reason" maxLength={500}
               value={form.reason}
               onChange={handleChange}
               placeholder="e.g. New stock received"
@@ -578,6 +594,7 @@ function Inventory() {
                   <th>Previous Stock</th>
                   <th>New Stock</th>
                   <th>Reason</th>
+                  <th>Date &amp; time</th>
                 </tr>
               </thead>
 
@@ -587,8 +604,7 @@ function Inventory() {
                   <tr key={transaction._id}>
 
                     <td>
-                      {transaction.product?.name ||
-                        "Product"}
+                      {transaction.productName || transaction.product?.name || "Deleted product"}
                     </td>
 
                     <td>
@@ -618,6 +634,7 @@ function Inventory() {
                     <td>
                       {transaction.reason || "-"}
                     </td>
+                    <td>{transaction.createdAt ? new Date(transaction.createdAt).toLocaleString("en-IN") : "-"}</td>
 
                   </tr>
                 ))}
