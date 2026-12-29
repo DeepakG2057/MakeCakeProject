@@ -95,6 +95,7 @@ export function AuthProvider({ children }) {
       try {
         await API.get("/auth/me", {
           signal: controller.signal,
+          timeout: 90000,
         });
 
         if (

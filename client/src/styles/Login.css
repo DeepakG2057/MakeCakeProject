@@ -530,3 +530,54 @@
   opacity: 0.8;
   text-decoration: underline;
 }
+
+/* SERVER STARTUP MESSAGE */
+
+.auth-page .auth-wait {
+  margin: 0;
+  padding: 13px 15px;
+  background: rgba(16, 185, 129, 0.07);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  border-radius: 8px;
+  color: var(--accent-light, #34d399);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* AUTOFILL DARK THEME */
+
+.auth-page .auth-input-group input:is(
+  :-webkit-autofill,
+  :autofill
+) {
+  -webkit-text-fill-color:
+    var(--text-primary, #f8fafc);
+
+  caret-color:
+    var(--text-primary, #f8fafc);
+
+  box-shadow:
+    inset 0 0 0 1000px
+    var(--bg-secondary, #162032);
+}
+
+.auth-page .auth-input-group input:is(
+  :-webkit-autofill,
+  :autofill
+):focus {
+  outline: 2px solid var(--accent, #10b981);
+  outline-offset: 2px;
+}
+
+/* MOBILE INPUTS */
+
+@media (max-width: 768px) {
+  .auth-page .auth-input-group input {
+    font-size: 16px;
+  }
+
+  .auth-page .auth-wait {
+    font-size: 12px;
+    padding: 12px;
+  }
+}

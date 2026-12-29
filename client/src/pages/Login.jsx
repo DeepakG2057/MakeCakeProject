@@ -12,15 +12,14 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import API from "../services/api";
+import useAuthRequest from "../services/useAuthRequest";
 import { useAuth } from "../context/AuthContext";
 import AuthLayout from "../components/AuthLayout";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { submit, loading, slow, message } = useAuthRequest();
   const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
@@ -29,28 +28,17 @@ function Login() {
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (loading) return;
+    await submit(
+      "/auth/login",
+      { email, password },
+      async (token, signal) => {
+        await login(token);
 
-    setLoading(true);
-    setMessage("");
-
-    try {
-      const response = await API.post("/auth/login", {
-        email,
-        password,
-      });
-
-      login(response.data.token);
-
-      navigate("/dashboard", { replace: true });
-
-    } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Login failed!"
-      );
-    } finally {
-      setLoading(false);
-    }
+        if (!signal.aborted) {
+          navigate("/dashboard", { replace: true });
+        }
+      }
+    );
   };
 
   return (
@@ -141,6 +129,13 @@ function Login() {
           </div>
 
         </div>
+
+        {slow && (
+          <p role="status" className="auth-wait">
+            Connecting to BizUp. This can take about a minute.
+            Please keep this page open.
+          </p>
+        )}
 
         {message && (
           <div className="auth-error" role="alert">
