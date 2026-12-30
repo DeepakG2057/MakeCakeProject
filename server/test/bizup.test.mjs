@@ -391,3 +391,76 @@ test("Stock movement model rejects fractional or inconsistent records",async()=>
   await assert.rejects(new Movement({...row,quantity:1.5,newStock:3.5}).validate(),{name:"ValidationError"});
 });
 
+
+
+// Part 4. Isolated local fixtures, no live services.
+const expenseInput = () => ({
+  title: "Office", amount: "12.30", category: "Rent",
+  date: "2026-02-28", requestId: randomBytes(16).toString("hex"),
+});
+
+test("Expense retries write once and reject changed or deleted requests", async () => {
+  const body = expenseInput();
+  const send = () => request("/expenses", a, "POST", body);
+  const pair = await Promise.all([send(), send()]);
+  assert.deepEqual(pair.map(x => x.status).sort(), [200, 201]);
+  const id = pair[0].data.expense._id;
+  assert.equal(pair[1].data.expense._id, id);
+  expectStatus(await request("/expenses", a, "POST", { ...body, amount: "13" }), 409);
+  expectStatus(await request("/expenses/" + id, a, "DELETE"), 200);
+  expectStatus(await send(), 409);
+});
+
+test("Expense validation and expired account permissions", async () => {
+  for (const change of [{ amount: "1.234" }, { amount: 0 }, { category: "Packaging" },
+    { date: "2026-02-29" }, { requestId: null }, { notes: "x".repeat(2001) }]) {
+    expectStatus(await request("/expenses", a, "POST", { ...expenseInput(), ...change }), 400);
+  }
+  expectStatus(await request("/expenses", expired, "POST", expenseInput()), 403);
+});
+
+test("Expense isolation, integer totals and chart response", async () => {
+  const account = await fixture("expense4", await bcrypt.hash(password, 4));
+  for (const amount of ["0.10", "0.20"]) {
+    const result = await request("/expenses", account, "POST", { ...expenseInput(), amount });
+    expectStatus(result, 201);
+    const url = "/expenses/" + result.data.expense._id;
+    expectStatus(await request(url, a, "PUT", { title: "Edited" }), 404);
+    expectStatus(await request(url, a, "DELETE"), 404);
+  }
+  const legacy = await mongoose.model("Expense").create({
+    user: account.id, category: "Ingredients", title: "Legacy", amount: 90,
+  });
+  expectStatus(await request("/expenses/" + legacy._id, account, "PUT", { category: "Rent" }), 404);
+  const result = await request("/expenses/analytics", account);
+  expectStatus(result, 200);
+  assert.equal(result.data.totalExpenses, 0.3);
+  assert.deepEqual(result.data.categoryExpenses, [
+    { category: "Rent", totalAmount: 0.3, totalRecords: 2, percentage: 100 },
+  ]);
+});
+
+test("Upload rejects extra fields, invalid content and expired access locally", async () => {
+  const { default: cloud } = await import("../src/config/cloudinary.js");
+  const original = cloud.uploader.upload_stream;
+  let calls = 0;
+  cloud.uploader.upload_stream = () => { calls++; throw Error("Provider disabled"); };
+  try {
+    for (const [owner, extra, status] of [[a,true,400],[a,false,400],[expired,false,403]]) {
+      const body = new FormData();
+      body.append("type", "logo");
+      if (extra) body.append("unknown", "1");
+      const bytes = extra ? await (await import("sharp")).default({
+        create: { width: 2, height: 2, channels: 3, background: "white" }
+      }).png().toBuffer() : "not an image";
+      body.append("image", new Blob([bytes], { type: "image/png" }), "file.png");
+      const res = await fetch(base + "/uploads/image", {
+        method: "POST", headers: { Authorization: "Bearer " + owner.token },
+        body, signal: AbortSignal.timeout(10000),
+      });
+      await res.text();
+      assert.equal(res.status, status);
+    }
+    assert.equal(calls, 0);
+  } finally { cloud.uploader.upload_stream = original; }
+});

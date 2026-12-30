@@ -1,3 +1,4 @@
+import { writeOnce, WriteError } from "../services/writeOnce.js";
 
 import mongoose from "mongoose";
 import Expense from "../models/Expense.js";
@@ -101,6 +102,13 @@ const validateExpenseInput = (
       );
     }
 
+    if (typeof amount === "string") {
+      const [whole, fraction = ""] = amount.trim().split(".");
+      const exact = whole.replace(/^0+/, "") + fraction.padEnd(2, "0");
+      if (exact.replace(/^0+/, "") !== String(paise)) {
+        throw new ExpenseError("Amount cannot be represented exactly.");
+      }
+    }
     updates.amount = paise / 100;
   }
 
@@ -142,7 +150,8 @@ const validateExpenseInput = (
     updates.date = parsedDate;
 
   } else if (!isUpdate) {
-    updates.date = new Date();
+    const day = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    updates.date = new Date(day + "T00:00:00.000Z");
   }
 
   // VALIDATE NOTES
@@ -171,7 +180,7 @@ const handleExpenseError = (
   error,
   message
 ) => {
-  if (error instanceof ExpenseError) {
+  if (error instanceof ExpenseError || error instanceof WriteError) {
     return res.status(error.status).json({
       success: false,
       message: error.message,
@@ -201,12 +210,24 @@ export const createExpense = async (req, res) => {
   try {
     const data = validateExpenseInput(req.body);
 
-    const expense = await Expense.create({
-      user: req.userId,
-      ...data,
+    const session = await mongoose.startSession();
+    let result;
+    try {
+      result = await writeOnce(req, "expense", session, async () => {
+        const [created] = await Expense.create(
+          [{ ...data, user: req.userId }], { session }
+        );
+        return created;
+      });
+    } finally {
+      await session.endSession();
+    }
+    const expense = result.doc ?? await Expense.findOne({
+      _id: result.id, user: req.userId,
     });
-
-    return res.status(201).json({
+    if (!expense) throw new ExpenseError("Expense already processed and deleted. Refresh your history.", 409);
+    return res.status(result.replay ? 200 : 201).json({
+      replay: result.replay,
       success: true,
       message: "Expense added successfully!",
       expense,
@@ -272,6 +293,7 @@ export const updateExpense = async (req, res) => {
       {
         _id: req.params.id,
         user: req.userId,
+        category: { $in: allowedCategories },
       },
       {
         $set: updates,
@@ -362,7 +384,9 @@ export const getExpenseAnalytics = async (
         $group: {
           _id: "$category",
           totalAmount: {
-            $sum: "$amount",
+            $sum: { $toDecimal: { $toLong: { $round: [
+              { $multiply: ["$amount", 100] }, 0
+            ] } } },
           },
           totalRecords: {
             $sum: 1,
@@ -376,38 +400,23 @@ export const getExpenseAnalytics = async (
       },
     ]);
 
-    const totalExpenses = Number(
-      categoryExpenses
-        .reduce(
-          (total, item) =>
-            total + item.totalAmount,
-          0
-        )
-        .toFixed(2)
-    );
-
-    const analytics = categoryExpenses.map(
-      (item) => ({
-        category: item._id,
-
-        totalAmount: Number(
-          item.totalAmount.toFixed(2)
-        ),
-
-        totalRecords: item.totalRecords,
-
-        percentage:
-          totalExpenses > 0
-            ? Number(
-                (
-                  (item.totalAmount /
-                    totalExpenses) *
-                  100
-                ).toFixed(2)
-              )
-            : 0,
-      })
-    );
+    let totalPaise = 0;
+    for (const item of categoryExpenses) {
+      const paise = Number(item.totalAmount.toString());
+      if (!Number.isSafeInteger(paise) || paise < 0 ||
+          !Number.isSafeInteger(totalPaise + paise)) {
+        throw new ExpenseError("Expense total exceeds supported precision.", 422);
+      }
+      item.paise = paise;
+      totalPaise += paise;
+    }
+    const totalExpenses = totalPaise / 100;
+    const analytics = categoryExpenses.map(item => ({
+      category: item._id,
+      totalAmount: item.paise / 100,
+      totalRecords: item.totalRecords,
+      percentage: totalPaise ? Number((100 * item.paise / totalPaise).toFixed(2)) : 0,
+    }));
 
     return res.status(200).json({
       success: true,

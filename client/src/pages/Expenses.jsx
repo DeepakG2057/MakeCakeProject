@@ -1,3 +1,4 @@
+import useSubmission from "../services/useSubmission";
 
 import { useEffect, useState } from "react";
 import {
@@ -21,7 +22,20 @@ const categories = [
 const isOperatingExpense = (expense) =>
   categories.includes(expense.category);
 
+// BizUp uses India business days. Expense dates are stored as UTC calendar dates.
+const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+function sumExpenses(rows) {
+  let paise = 0;
+  for (const row of rows) {
+    const value = Math.round(row.amount * 100);
+    if (!Number.isSafeInteger(value) || value < 0 || !Number.isSafeInteger(paise + value)) return null;
+    paise += value;
+  }
+  return paise / 100;
+}
+
 function Expenses() {
+  const submission = useSubmission();
   // SUBSCRIPTION CONTEXT
   const {
     canWrite,
@@ -44,7 +58,7 @@ function Expenses() {
     title: "",
     amount: "",
     category: "Electricity",
-    date: new Date().toISOString().split("T")[0],
+    date: today(),
     notes: "",
   };
 
@@ -98,29 +112,11 @@ function Expenses() {
   const operatingExpenses =
     expenses.filter(isOperatingExpense);
 
-  const totalExpenses = operatingExpenses.reduce(
-    (total, expense) =>
-      total + Number(expense.amount || 0),
-    0
+  const totalExpenses = sumExpenses(operatingExpenses);
+  const month = today().slice(0, 7);
+  const thisMonthExpenses = sumExpenses(
+    operatingExpenses.filter(row => row.date?.slice(0, 7) === month)
   );
-
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-
-  const thisMonthExpenses = operatingExpenses
-    .filter((expense) => {
-      const date = new Date(expense.date);
-
-      return (
-        date.getMonth() === currentMonth &&
-        date.getFullYear() === currentYear
-      );
-    })
-    .reduce(
-      (total, expense) =>
-        total + Number(expense.amount || 0),
-      0
-    );
 
   // HANDLE FORM INPUT
   const handleChange = (e) => {
@@ -138,7 +134,7 @@ function Expenses() {
   const resetForm = () => {
     setForm({
       ...initialForm,
-      date: new Date().toISOString().split("T")[0],
+      date: today(),
     });
 
     setEditingId(null);
@@ -164,7 +160,10 @@ function Expenses() {
     if (
       !form.amount ||
       !Number.isFinite(amount) ||
-      amount <= 0
+      amount <= 0 ||
+      !/^\d+(?:\.\d{1,2})?$/.test(String(form.amount).trim()) ||
+      !Number.isSafeInteger(Math.round(amount * 100)) ||
+      Math.round(amount * 100) / 100 !== amount
     ) {
       setMessage("Please enter a valid expense amount.");
       setMessageType("error");
@@ -180,13 +179,14 @@ function Expenses() {
       return;
     }
 
+    if (!submission.start()) return;
     try {
       setSaving(true);
 
       const payload = {
         ...form,
         title: form.title.trim(),
-        amount,
+        amount: String(form.amount).trim(),
       };
 
       if (editingId) {
@@ -199,7 +199,8 @@ function Expenses() {
           "Expense updated successfully."
         );
       } else {
-        await API.post("/expenses", payload);
+        await API.post("/expenses", submission.payload("expense", payload));
+        submission.clear();
 
         setMessage(
           "Expense added successfully."
@@ -216,11 +217,14 @@ function Expenses() {
 
       setMessage(
         error.response?.data?.message ||
-          "Failed to save expense."
+          (!editingId && (!error.response || error.response.status >= 500)
+            ? "Save unconfirmed. Retry without editing this form, or check history before entering it again."
+            : "Failed to save expense.")
       );
 
       setMessageType("error");
     } finally {
+      submission.end();
       setSaving(false);
     }
   };
@@ -240,13 +244,7 @@ function Expenses() {
       title: expense.title || "",
       amount: expense.amount || "",
       category: expense.category,
-      date: expense.date
-        ? new Date(expense.date)
-            .toISOString()
-            .split("T")[0]
-        : new Date()
-            .toISOString()
-            .split("T")[0],
+      date: expense.date?.slice(0, 10) || today(),
       notes: expense.notes || "",
     });
 
@@ -267,7 +265,7 @@ function Expenses() {
       "Are you sure you want to delete this expense?"
     );
 
-    if (!confirmed) return;
+    if (!confirmed || !submission.start()) return;
 
     try {
       setDeletingId(id);
@@ -297,12 +295,13 @@ function Expenses() {
 
       setMessageType("error");
     } finally {
+      submission.end();
       setDeletingId(null);
     }
   };
 
   // FORMAT CURRENCY
-  const formatCurrency = (amount) =>
+  const formatCurrency = (amount) => amount == null ? "Unavailable" :
     `₹${Number(amount || 0).toLocaleString("en-IN", {
       maximumFractionDigits: 2,
     })}`;
@@ -425,7 +424,7 @@ function Expenses() {
               <input
                 id="expense-title"
                 type="text"
-                name="title"
+                name="title" maxLength={150}
                 value={form.title}
                 onChange={handleChange}
                 placeholder="e.g. Electricity bill"
@@ -508,7 +507,7 @@ function Expenses() {
 
               <textarea
                 id="expense-notes"
-                name="notes"
+                name="notes" maxLength={2000}
                 value={form.notes}
                 onChange={handleChange}
                 placeholder="Add any additional details..."
@@ -587,15 +586,15 @@ function Expenses() {
               {categoryExpenses.map((item) => (
                 <div
                   className="category-expense-item"
-                  key={item._id}
+                  key={item.category}
                 >
 
                   <div className="category-expense-info">
 
-                    <span>{item._id}</span>
+                    <span>{item.category}</span>
 
                     <strong>
-                      {formatCurrency(item.total)}
+                      {formatCurrency(item.totalAmount)}
                     </strong>
 
                   </div>
@@ -605,16 +604,7 @@ function Expenses() {
                     <div
                       className="category-expense-fill"
                       style={{
-                        width: `${
-                          totalExpenses > 0
-                            ? Math.min(
-                                (item.total /
-                                  totalExpenses) *
-                                  100,
-                                100
-                              )
-                            : 0
-                        }%`,
+                        width: Math.max(0, Math.min(100, item.percentage || 0)) + "%",
                       }}
                     />
 
@@ -704,7 +694,7 @@ function Expenses() {
                       <td>
                         {new Date(
                           expense.date
-                        ).toLocaleDateString("en-IN")}
+                        ).toLocaleDateString("en-IN", { timeZone: "UTC" })}
                       </td>
 
                       <td>

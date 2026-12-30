@@ -55,8 +55,13 @@ const limitConcurrentUploads = (req, res, next) => {
     activeUsers.delete(userId);
   };
 
-  res.once("finish", release);
-  res.once("close", release);
+  // A closed socket can leave work running in Sharp or Cloudinary.
+  res.locals.uploadRelease = release;
+  const releaseIfIdle = () => {
+    if (!res.locals.processingImage) release();
+  };
+  res.once("finish", releaseIfIdle);
+  res.once("close", releaseIfIdle);
 
   return next();
 };
@@ -69,7 +74,17 @@ router.post(
   subscriptionMiddleware,
   limitConcurrentUploads,
   uploadMiddleware,
-  uploadImage
+  async (req, res, next) => {
+    if (res.destroyed || req.aborted) return res.locals.uploadRelease();
+    res.locals.processingImage = true;
+    try {
+      await uploadImage(req, res);
+    } catch (error) {
+      next(error);
+    } finally {
+      res.locals.uploadRelease();
+    }
+  }
 );
 
 export default router;

@@ -47,6 +47,7 @@ function Settings() {
   const [imageFailed, setImageFailed] = useState(false);
 
   const fileInputRef = useRef(null);
+  const savingRef = useRef(false);
 
   const busy = saving || uploading;
 
@@ -155,6 +156,8 @@ function Settings() {
 
       return;
     }
+
+    if (!file.size) { setError("The selected file is empty."); return; }
 
     if (file.size > 5 * 1024 * 1024) {
       setError(
@@ -269,6 +272,8 @@ function Settings() {
       return;
     }
 
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setMessage("");
     setError("");
@@ -364,17 +369,13 @@ function Settings() {
     } catch (err) {
       await handleSubscriptionError(err);
 
-      console.error(
-        "Business profile save error:",
-        err
-      );
-
       setError(
         err.response?.data?.message ||
           err.message ||
           "Failed to save business profile."
       );
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

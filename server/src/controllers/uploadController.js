@@ -61,7 +61,7 @@ export const uploadImage = async (req, res) => {
 
     const { type } = req.body || {};
 
-    if (!["product", "logo"].includes(type)) {
+    if (Object.keys(req.body || {}).length !== 1 || !["product", "logo"].includes(type)) {
       return res.status(400).json({
         success: false,
         message: "Invalid image upload type.",
@@ -148,6 +148,7 @@ export const uploadImage = async (req, res) => {
             resource_type: "image",
             allowed_formats: ["webp"],
             overwrite: false,
+            timeout: 25000,
           },
 
           (error, result) => {
@@ -167,7 +168,9 @@ export const uploadImage = async (req, res) => {
     if (
       !result ||
       result.public_id !== publicId ||
-      typeof result.secure_url !== "string"
+      typeof result.secure_url !== "string" ||
+      !result.secure_url.startsWith("https://") ||
+      result.format !== "webp"
     ) {
       throw new Error("Invalid upload response.");
     }
